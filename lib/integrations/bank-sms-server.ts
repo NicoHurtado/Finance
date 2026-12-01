@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "crypto";
 import { v4 as uuid } from "uuid";
 import { getDb } from "@/lib/db/mongodb";
 import { getCategories } from "@/lib/db/queries";
-import { formatMoney } from "@/lib/finance/format";
+import { formatMoneyLabeled } from "@/lib/finance/format";
 import { parseTransaction } from "@/lib/finance/transaction-validation";
 import { transferDirectionFor } from "@/lib/finance/transactions";
 import type { Account, Transaction } from "@/lib/types";
@@ -170,7 +170,11 @@ export async function ingestSms(uid: string, text: string): Promise<IngestResult
       message: `No sé a qué cuenta va ${ref}. Asígnala en Cuentas → Mensajes del banco.`,
     };
   }
-  if (sms.currency !== account.currency) {
+  // Las tarjetas de crédito llevan deuda en pesos y en dólares por separado:
+  // un movimiento en la otra moneda va a esa deuda, sin conversión.
+  const foreignCreditMovement =
+    account.type === "credit" && sms.currency !== account.currency && sms.kind !== "transfer";
+  if (sms.currency !== account.currency && !foreignCreditMovement) {
     await addPending(uid, text, `El movimiento es en ${sms.currency} y ${account.name} está en ${account.currency}`);
     return { status: "pending", message: `Movimiento en ${sms.currency}: revísalo en pendientes.` };
   }
@@ -227,6 +231,7 @@ export async function ingestSms(uid: string, text: string): Promise<IngestResult
         category,
         description: sms.description,
         occurredAt,
+        ...(foreignCreditMovement ? { currency: sms.currency } : {}),
       }),
     ];
   }
@@ -252,7 +257,7 @@ export async function ingestSms(uid: string, text: string): Promise<IngestResult
     throw error;
   }
 
-  const money = formatMoney(sms.amount, account.currency);
+  const money = formatMoneyLabeled(sms.amount, foreignCreditMovement ? sms.currency : account.currency);
   const [first] = transactions;
   const message =
     transactions.length === 2

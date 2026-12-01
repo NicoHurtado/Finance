@@ -106,4 +106,7 @@ export interface Transaction {
   direction?: TransferDirection;
   /** Solo gastos en tarjetas de crédito diferidos a más de una cuota. */
   installments?: Installments;
+  /** Moneda del movimiento. Solo tarjetas de crédito: llevan la deuda en
+   *  pesos y la deuda en dólares por separado. Sin campo = moneda de la cuenta. */
+  currency?: Currency;
 }

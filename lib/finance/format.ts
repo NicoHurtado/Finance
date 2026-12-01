@@ -11,6 +11,12 @@ export function formatMoney(amount: number, currency: Currency = "USD"): string 
   return `${SYMBOL[currency]}${formatted}`;
 }
 
+/** Como formatMoney, pero los dólares llevan "US$" para no confundirlos con
+ *  pesos cuando conviven en la misma pantalla (p. ej. tarjetas de crédito). */
+export function formatMoneyLabeled(amount: number, currency: Currency): string {
+  return currency === "USD" ? `US${formatMoney(amount, "USD")}` : formatMoney(amount, currency);
+}
+
 /** Format a real signed value. `formatMoney` intentionally formats magnitude only. */
 export function formatSignedMoney(
   amount: number,
@@ -29,10 +35,11 @@ export function formatAccountBalance(
 }
 
 export function signedAmount(kind: TransactionKind, amount: number, currency: Currency = "USD") {
-  if (kind === "income") return `+${formatMoney(amount, currency)}`;
-  if (kind === "expense") return `-${formatMoney(amount, currency)}`;
-  if (kind === "transfer") return `↔ ${formatMoney(amount, currency)}`;
-  return formatMoney(amount, currency);
+  const money = formatMoneyLabeled(amount, currency);
+  if (kind === "income") return `+${money}`;
+  if (kind === "expense") return `-${money}`;
+  if (kind === "transfer") return `↔ ${money}`;
+  return money;
 }
 
 export function formatPct(n: number, digits = 1) {

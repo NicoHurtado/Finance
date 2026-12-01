@@ -1,5 +1,5 @@
-import type { Account, Transaction } from "@/lib/types"
-import { accountBalance } from "./credit"
+import type { Account, Currency, Transaction } from "@/lib/types"
+import { accountBalance, txCurrency } from "./credit"
 import { fixedIncomeBalance } from "./fixed-income"
 import { creditPaymentSummary } from "./installments"
 
@@ -40,6 +40,55 @@ export function computeAccountBalances(
   )
 }
 
+/** Monedas en las que una cuenta puede tener saldo. Las tarjetas de crédito
+ *  llevan deuda en pesos y en dólares por separado; el resto, solo la suya. */
+export function accountCurrencies(account: Account): Currency[] {
+  if (account.type !== "credit") return [account.currency]
+  return account.currency === "USD" ? ["USD", "COP"] : ["COP", "USD"]
+}
+
+/** Movimientos de una cuenta registrados en una moneda concreta. */
+export function transactionsInCurrency(
+  account: Account,
+  txs: Transaction[],
+  currency: Currency
+): Transaction[] {
+  return txs.filter((tx) => txCurrency(tx, account) === currency)
+}
+
+/** Saldo de la cuenta en COP sumando todas sus monedas (deuda general en
+ *  las tarjetas de crédito: pesos + dólares convertidos con la TRM). */
+export function accountBalanceInBase(
+  account: Account,
+  txs: Transaction[],
+  usdToCop?: number | null,
+  now: Date = new Date()
+): number {
+  if (account.type !== "credit")
+    return toBaseCurrency(
+      computeAccountBalance(account, txs, now),
+      account.currency,
+      usdToCop
+    )
+  let total = 0
+  for (const currency of accountCurrencies(account))
+    total += toBaseCurrency(
+      accountBalance(account, txs, now, currency),
+      currency,
+      usdToCop
+    )
+  return total
+}
+
+/** Monto de un movimiento en COP. Solo los movimientos marcados en USD (los
+ *  de tarjetas de crédito en dólares) se convierten con la TRM. */
+export function transactionAmountInBase(
+  tx: Pick<Transaction, "amount" | "currency">,
+  usdToCop?: number | null
+): number {
+  return toBaseCurrency(tx.amount, tx.currency ?? "COP", usdToCop)
+}
+
 /** Convert a balance to COP. USD accounts use TRM if available, otherwise kept as-is. */
 export function toBaseCurrency(
   balance: number,
@@ -64,8 +113,11 @@ export interface PortfolioTotals {
   /** Activos líquidos menos el próximo pago de las tarjetas (no la deuda total). */
   liquidNetWorth: number
   investments: { cop: number; usd: number }
-  /** Deuda general: todo lo que se debe en tarjetas, incluidas las cuotas futuras. */
+  /** Deuda general en COP: todo lo que se debe en tarjetas (pesos + dólares
+   *  convertidos con la TRM), incluidas las cuotas futuras. */
   debt: number
+  /** Parte de la deuda general que está en dólares, en USD. */
+  debtUsd: number
   /** Lo que sí o sí toca pagar en el próximo corte: compras a 1 cuota + la
    *  cuota del mes (con intereses) de las compras diferidas. */
   nextPayment: number
@@ -84,36 +136,44 @@ export function portfolioTotals(
   let investmentCop = 0
   let investmentUsd = 0
   let debt = 0
+  let debtUsd = 0
   let nextPayment = 0
 
   for (const account of accounts) {
     const accountTxs = grouped.get(account.id) ?? []
+    if (account.type === "credit") {
+      // Cada moneda es una deuda distinta (con su saldo a favor y sus cuotas).
+      for (const currency of accountCurrencies(account)) {
+        const txsInCurrency = transactionsInCurrency(account, accountTxs, currency)
+        const balance = accountBalance(account, txsInCurrency, now, currency)
+        const balanceCop = toBaseCurrency(balance, currency, usdToCop)
+        net -= balanceCop
+        if (balance <= 0) {
+          // Saldo a favor en la tarjeta: es plata disponible.
+          liquid -= balanceCop
+          continue
+        }
+        debt += balanceCop
+        if (currency === "USD") debtUsd += balance
+        // La liquidez solo descuenta el pago del mes, no las cuotas futuras.
+        const payment = toBaseCurrency(
+          creditPaymentSummary(txsInCurrency, balance, now).monthlyPayment,
+          currency,
+          usdToCop
+        )
+        nextPayment += payment
+        liquid -= payment
+      }
+      continue
+    }
     const balance = computeAccountBalance(account, accountTxs, now)
     const balanceCop = toBaseCurrency(balance, account.currency, usdToCop)
-    if (account.type === "credit") {
-      net -= balanceCop
-      if (balance <= 0) {
-        // Saldo a favor en la tarjeta: es plata disponible.
-        liquid -= balanceCop
-        continue
-      }
-      debt += balanceCop
-      // La liquidez solo descuenta el pago del mes, no las cuotas futuras.
-      const payment = toBaseCurrency(
-        creditPaymentSummary(accountTxs, balance, now).monthlyPayment,
-        account.currency,
-        usdToCop
-      )
-      nextPayment += payment
-      liquid -= payment
+    net += balanceCop
+    if (account.type === "investment") {
+      investmentCop += balanceCop
+      if (account.currency === "USD") investmentUsd += balance
     } else {
-      net += balanceCop
-      if (account.type === "investment") {
-        investmentCop += balanceCop
-        if (account.currency === "USD") investmentUsd += balance
-      } else {
-        liquid += balanceCop
-      }
+      liquid += balanceCop
     }
   }
 
@@ -122,6 +182,7 @@ export function portfolioTotals(
     liquidNetWorth: liquid,
     investments: { cop: investmentCop, usd: investmentUsd },
     debt,
+    debtUsd,
     nextPayment,
   }
 }

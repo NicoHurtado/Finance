@@ -13,8 +13,8 @@ import { useAccountsStore } from "@/lib/store/accounts"
 import { useTransactionsStore } from "@/lib/store/transactions"
 import { useSettingsStore } from "@/lib/store/settings"
 import { useExchangeRateStore } from "@/lib/store/exchange-rate"
-import { portfolioTotals } from "@/lib/finance/net-worth"
-import { formatMoney, formatPct } from "@/lib/finance/format"
+import { portfolioTotals, transactionAmountInBase } from "@/lib/finance/net-worth"
+import { formatMoney, formatMoneyLabeled, formatPct } from "@/lib/finance/format"
 import { KpiCard } from "./kpi-card"
 
 export function HomeKpis() {
@@ -23,7 +23,7 @@ export function HomeKpis() {
   const currency = useSettingsStore((s) => s.defaultCurrency)
   const usdToCop = useExchangeRateStore((s) => s.usdToCop)
 
-  const { nw, liquid, inv, debt, nextPayment, pct, expensesMonth, incomeMonth } =
+  const { nw, liquid, inv, debt, debtUsd, nextPayment, pct, expensesMonth, incomeMonth } =
     useMemo(() => {
       const now = new Date()
       const monthStart = startOfMonth(now)
@@ -35,8 +35,8 @@ export function HomeKpis() {
         const occurredAt = new Date(t.occurredAt)
         if (occurredAt <= past) pastTransactions.push(t)
         if (occurredAt < monthStart) continue
-        if (t.kind === "expense") expense += t.amount
-        else if (t.kind === "income") income += t.amount
+        if (t.kind === "expense") expense += transactionAmountInBase(t, usdToCop)
+        else if (t.kind === "income") income += transactionAmountInBase(t, usdToCop)
       }
       const current = portfolioTotals(accounts, txs, now, usdToCop)
       const previous = portfolioTotals(
@@ -50,6 +50,7 @@ export function HomeKpis() {
         liquid: current.liquidNetWorth,
         inv: current.investments,
         debt: current.debt,
+        debtUsd: current.debtUsd,
         nextPayment: current.nextPayment,
         pct:
           previous === 0
@@ -106,7 +107,11 @@ export function HomeKpis() {
       <KpiCard
         label="Deuda general"
         value={`${debt > 0 ? "-" : ""}${formatMoney(debt, currency)}`}
-        delta={`Pago del mes ${formatMoney(nextPayment, currency)}`}
+        delta={
+          debtUsd > 0
+            ? `Incluye ${formatMoneyLabeled(debtUsd, "USD")} · Pago del mes ${formatMoney(nextPayment, currency)}`
+            : `Pago del mes ${formatMoney(nextPayment, currency)}`
+        }
         icon={CreditCard}
         valueTone={debt > 0 ? "down" : "neutral"}
       />

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import type { Account, FixedIncomeAccount, Transaction } from "../types"
-import { accountBalance } from "./credit"
+import type { Account, CreditAccount, FixedIncomeAccount, Transaction } from "../types"
+import { accountBalance, creditDebts, creditTotalDebt, utilizationPct } from "./credit"
 import { fixedIncomeBalance } from "./fixed-income"
 import { formatAccountBalance, formatSignedMoney } from "./format"
-import { netWorth, toBaseCurrency } from "./net-worth"
+import { netWorth, portfolioTotals, toBaseCurrency } from "./net-worth"
 import { isValidTransferPair, transferDirectionFor } from "./transactions"
 
 const at = "2026-01-10T12:00:00.000Z"
@@ -229,6 +229,69 @@ describe("transfers", () => {
         [debit, credit]
       )
     ).toBe(false)
+  })
+
+  it("pays the USD debt of a card from a COP account at its own amount", () => {
+    const debit = account({ id: "debit" })
+    const credit = account({
+      id: "credit",
+      type: "credit",
+      creditLimit: 2_000,
+      last4: "1234",
+      expDate: "01/30",
+      network: "visa",
+    })
+    const pair: [Transaction, Transaction] = [
+      tx({
+        accountId: debit.id,
+        kind: "transfer",
+        direction: "out",
+        amount: 400_000,
+        transferPairId: "pair-usd",
+      }),
+      tx({
+        accountId: credit.id,
+        kind: "transfer",
+        direction: "out",
+        amount: 100,
+        currency: "USD",
+        transferPairId: "pair-usd",
+      }),
+    ]
+    expect(isValidTransferPair(pair, [debit, credit])).toBe(true)
+    // Una cuenta débito no lleva movimientos en otra moneda.
+    expect(
+      isValidTransferPair(
+        [{ ...pair[0], currency: "USD" }, pair[1]],
+        [debit, credit]
+      )
+    ).toBe(false)
+  })
+
+  it("keeps COP and USD card debts apart and sums them with the TRM", () => {
+    const credit = account({
+      id: "credit",
+      type: "credit",
+      initialBalance: 0,
+      creditLimit: 10_000_000,
+      last4: "1234",
+      expDate: "01/30",
+      network: "visa",
+    }) as CreditAccount
+    const txs = [
+      tx({ accountId: credit.id, kind: "expense", amount: 500_000 }),
+      tx({ accountId: credit.id, kind: "expense", amount: 50, currency: "USD" }),
+      tx({ accountId: credit.id, kind: "income", amount: 20, currency: "USD" }),
+    ]
+    const now = new Date("2026-02-01T00:00:00.000Z")
+    const debts = creditDebts(credit, txs, now)
+    expect(debts).toEqual({ COP: 500_000, USD: 30 })
+    expect(creditTotalDebt(debts, 4_000)).toBe(620_000)
+    const totals = portfolioTotals([credit], txs, now, 4_000)
+    expect(totals.debt).toBe(620_000)
+    expect(totals.debtUsd).toBe(30)
+    expect(totals.netWorth).toBe(-620_000)
+    expect(utilizationPct(credit, txs, 4_000)).toBeCloseTo(6.2)
   })
 })
 

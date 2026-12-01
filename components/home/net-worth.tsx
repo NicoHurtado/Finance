@@ -6,7 +6,7 @@ import { useTransactionsStore } from "@/lib/store/transactions";
 import { useSettingsStore } from "@/lib/store/settings";
 import { useExchangeRateStore } from "@/lib/store/exchange-rate";
 import { monthlyChangePct, portfolioTotals } from "@/lib/finance/net-worth";
-import { formatMoney, formatPct } from "@/lib/finance/format";
+import { formatMoney, formatMoneyLabeled, formatPct } from "@/lib/finance/format";
 
 export function NetWorth({
   size = "xl",
@@ -20,7 +20,7 @@ export function NetWorth({
   const txs = useTransactionsStore((s) => s.transactions);
   const currency = useSettingsStore((s) => s.defaultCurrency);
   const usdToCop = useExchangeRateStore((s) => s.usdToCop);
-  const { total, pct, liquid, inv, debt, nextPayment } = useMemo(() => {
+  const { total, pct, liquid, inv, debt, debtUsd, nextPayment } = useMemo(() => {
     const now = new Date();
     const totals = portfolioTotals(accounts, txs, now, usdToCop);
     return {
@@ -29,6 +29,7 @@ export function NetWorth({
       liquid: totals.liquidNetWorth,
       inv: totals.investments,
       debt: totals.debt,
+      debtUsd: totals.debtUsd,
       nextPayment: totals.nextPayment,
     };
   }, [accounts, txs, usdToCop]);
@@ -84,6 +85,11 @@ export function NetWorth({
             <div className="text-sm font-semibold tabular-nums mt-0.5 text-destructive">
               -{formatMoney(debt, currency)}
             </div>
+            {debtUsd > 0 && (
+              <div className="text-[10px] text-muted-foreground tabular-nums mt-0.5">
+                Incluye {formatMoneyLabeled(debtUsd, "USD")}
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -22,7 +22,7 @@ import { useAccountsStore } from "@/lib/store/accounts";
 import { useTransactionsStore } from "@/lib/store/transactions";
 import { useSettingsStore } from "@/lib/store/settings";
 import { useExchangeRateStore } from "@/lib/store/exchange-rate";
-import { netWorth } from "@/lib/finance/net-worth";
+import { netWorth, transactionAmountInBase } from "@/lib/finance/net-worth";
 import { formatMoney } from "@/lib/finance/format";
 import { cn } from "@/lib/utils";
 
@@ -118,11 +118,13 @@ export function NetWorthChart() {
       for (let j = until - 1; j >= 0 && sorted[j].time >= periodStart; j--) {
         const t = sorted[j].t;
         if (t.kind === "income") {
-          income += t.amount;
-          incomeItems.push({ label: t.description || t.category, amount: t.amount });
+          const amount = transactionAmountInBase(t, usdToCop);
+          income += amount;
+          incomeItems.push({ label: t.description || t.category, amount });
         } else if (t.kind === "expense") {
-          expense += t.amount;
-          expenseItems.push({ label: t.description || t.category, amount: t.amount });
+          const amount = transactionAmountInBase(t, usdToCop);
+          expense += amount;
+          expenseItems.push({ label: t.description || t.category, amount });
         }
       }
 

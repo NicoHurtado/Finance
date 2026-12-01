@@ -67,15 +67,30 @@ export function isValidTransferPair(
     (account) => account.id === second.accountId
   )
   if (!firstAccount || !secondAccount) return false
+  // Solo las tarjetas de crédito llevan movimientos en otra moneda.
+  if (first.currency && firstAccount.type !== "credit") return false
+  if (second.currency && secondAccount.type !== "credit") return false
 
+  const firstCurrency = first.currency ?? firstAccount.currency
+  const secondCurrency = second.currency ?? secondAccount.currency
+  // Misma moneda: ambas patas mueven el mismo monto. Entre monedas (p. ej. se
+  // paga la deuda en dólares desde una cuenta en pesos) cada pata lleva su
+  // propio monto, convertido a la tasa que cobró el banco.
+  // Un traslado entre monedas solo es válido si la pata de la tarjeta marca
+  // explícitamente la moneda de la deuda que se paga.
+  const amountsMatch =
+    firstCurrency === secondCurrency
+      ? first.amount === second.amount
+      : !!(first.currency || second.currency) &&
+        first.amount > 0 &&
+        second.amount > 0
   const samePair =
     first.kind === "transfer" &&
     second.kind === "transfer" &&
     first.accountId !== second.accountId &&
     first.transferPairId === second.transferPairId &&
-    first.amount === second.amount &&
-    first.occurredAt === second.occurredAt &&
-    firstAccount.currency === secondAccount.currency
+    amountsMatch &&
+    first.occurredAt === second.occurredAt
   const firstRole =
     first.direction === transferDirectionFor(firstAccount.type, "source")
       ? "source"

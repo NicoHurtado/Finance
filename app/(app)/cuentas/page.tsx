@@ -6,9 +6,14 @@ import { Button } from "@/components/ui/button"
 import { useAccountsStore } from "@/lib/store/accounts"
 import { useTransactionsStore } from "@/lib/store/transactions"
 import { useSettingsStore } from "@/lib/store/settings"
-import { computeAccountBalances, toBaseCurrency } from "@/lib/finance/net-worth"
+import {
+  accountBalanceInBase,
+  groupTransactionsByAccount,
+} from "@/lib/finance/net-worth"
+import { creditDebts } from "@/lib/finance/credit"
 import {
   formatAccountBalance,
+  formatMoneyLabeled,
   formatSignedMoney,
 } from "@/lib/finance/format"
 import { NetWorth } from "@/components/home/net-worth"
@@ -29,18 +34,28 @@ export default function CuentasPage() {
   const txs = useTransactionsStore((s) => s.transactions)
   const currency = useSettingsStore((s) => s.defaultCurrency)
   const usdToCop = useExchangeRateStore((s) => s.usdToCop)
-  const balances = useMemo(
-    () => computeAccountBalances(accounts, txs),
-    [accounts, txs]
-  )
+  // Saldo de cada cuenta en COP. En las tarjetas es la deuda general: la deuda
+  // en pesos más la deuda en dólares convertida con la TRM.
+  const { balances, usdDebts } = useMemo(() => {
+    const grouped = groupTransactionsByAccount(txs)
+    const balances = new Map<string, number>()
+    const usdDebts = new Map<string, number>()
+    for (const a of accounts) {
+      const accountTxs = grouped.get(a.id) ?? []
+      balances.set(a.id, accountBalanceInBase(a, accountTxs, usdToCop))
+      if (a.type === "credit" && a.currency === "COP")
+        usdDebts.set(a.id, creditDebts(a, accountTxs).USD)
+    }
+    return { balances, usdDebts }
+  }, [accounts, txs, usdToCop])
 
   const totalAssets = accounts.reduce((s, a) => {
     if (a.type === "credit") return s
-    return s + toBaseCurrency(balances.get(a.id) ?? 0, a.currency, usdToCop)
+    return s + (balances.get(a.id) ?? 0)
   }, 0)
   const totalDebt = accounts.reduce((s, a) => {
     if (a.type !== "credit") return s
-    return s + toBaseCurrency(balances.get(a.id) ?? 0, a.currency, usdToCop)
+    return s + (balances.get(a.id) ?? 0)
   }, 0)
 
   const gross = totalAssets + Math.abs(totalDebt)
@@ -125,9 +140,7 @@ export default function CuentasPage() {
             const list = accounts.filter((a) => a.type === g.type)
             if (list.length === 0) return null
             const subtotal = list.reduce(
-              (s, a) =>
-                s +
-                toBaseCurrency(balances.get(a.id) ?? 0, a.currency, usdToCop),
+              (s, a) => s + (balances.get(a.id) ?? 0),
               0
             )
             const isCredit = g.type === "credit"
@@ -147,6 +160,16 @@ export default function CuentasPage() {
                 <div className="surface divide-y overflow-hidden rounded-2xl">
                   {list.map((a: Account) => {
                     const bal = balances.get(a.id) ?? 0
+                    const usdDebt = usdDebts.get(a.id) ?? 0
+                    // Productos en dólares: el saldo va en pesos y el valor
+                    // original en USD debajo. Las tarjetas en pesos con deuda
+                    // en dólares muestran esa parte debajo.
+                    const usdNote =
+                      a.currency === "USD" && usdToCop
+                        ? formatAccountBalance(a.type, bal / usdToCop, "USD")
+                        : usdDebt !== 0
+                          ? `incl. ${usdDebt > 0 ? "-" : ""}${formatMoneyLabeled(usdDebt, "USD")}`
+                          : null
                     const meta =
                       a.type === "fixed_income"
                         ? `${a.institution} · ${a.annualRate}% anual`
@@ -172,15 +195,15 @@ export default function CuentasPage() {
                           <div className="text-sm font-semibold tabular-nums">
                             {formatAccountBalance(
                               a.type,
-                              toBaseCurrency(bal, a.currency, usdToCop),
-                              a.currency === "USD" && usdToCop
-                                ? "COP"
-                                : a.currency
+                              bal,
+                              a.currency === "USD" && !usdToCop
+                                ? "USD"
+                                : "COP"
                             )}
                           </div>
-                          {a.currency === "USD" && usdToCop && (
+                          {usdNote && (
                             <div className="text-[11px] text-muted-foreground tabular-nums">
-                              {formatAccountBalance(a.type, bal, "USD")}
+                              {usdNote}
                             </div>
                           )}
                         </div>

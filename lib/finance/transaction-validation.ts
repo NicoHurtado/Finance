@@ -27,6 +27,8 @@ export const transactionSchema = z
     direction: z.enum(["in", "out"]).optional(),
     // null = quitar el plan de cuotas (volver a una cuota) en un PATCH.
     installments: installmentsSchema.nullable().optional(),
+    // null = volver a la moneda de la cuenta en un PATCH.
+    currency: z.enum(["COP", "USD"]).nullable().optional(),
   })
   .superRefine((tx, ctx) => {
     if (tx.kind === "adjustment") {
@@ -62,6 +64,10 @@ export const transactionSchema = z
   })
 
 export function parseTransaction(value: unknown): Transaction {
-  const { installments, ...tx } = transactionSchema.parse(value)
-  return (installments ? { ...tx, installments } : tx) as Transaction
+  const { installments, currency, ...tx } = transactionSchema.parse(value)
+  return {
+    ...tx,
+    ...(installments ? { installments } : {}),
+    ...(currency ? { currency } : {}),
+  } as Transaction
 }

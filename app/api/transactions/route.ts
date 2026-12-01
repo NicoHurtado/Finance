@@ -70,6 +70,9 @@ export async function POST(req: Request) {
       if (transactions.some((tx) => tx.installments && accounts.find((a) => a.id === tx.accountId)?.type !== "credit")) {
         throw new Error("INVALID_INSTALLMENTS");
       }
+      if (transactions.some((tx) => tx.currency && accounts.find((a) => a.id === tx.accountId)?.type !== "credit")) {
+        throw new Error("INVALID_CURRENCY");
+      }
       if (transferBatch) {
         const [first, second] = transactions;
         if (!isValidTransferPair([first, second], accounts)) throw new Error("INVALID_TRANSFER_PAIR");
@@ -85,6 +88,9 @@ export async function POST(req: Request) {
     }
     if (error instanceof Error && error.message === "INVALID_INSTALLMENTS") {
       return NextResponse.json({ error: "Solo las compras con tarjeta de crédito se pueden diferir a cuotas" }, { status: 400 });
+    }
+    if (error instanceof Error && error.message === "INVALID_CURRENCY") {
+      return NextResponse.json({ error: "Solo las tarjetas de crédito llevan movimientos en otra moneda" }, { status: 400 });
     }
     if (error instanceof Error && error.message === "INVALID_ADJUSTMENT") {
       return NextResponse.json({ error: "Los ajustes absolutos solo aplican a inversiones" }, { status: 400 });

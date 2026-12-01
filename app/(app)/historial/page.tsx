@@ -1,4 +1,6 @@
 "use client";
+import { useExchangeRateStore } from "@/lib/store/exchange-rate";
+import { transactionAmountInBase } from "@/lib/finance/net-worth";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -22,6 +24,7 @@ import { collapseTransferPairs } from "@/lib/finance/transfers";
 
 export default function HistorialPage() {
   const txs = useTransactionsStore((s) => s.transactions);
+  const usdToCop = useExchangeRateStore((s) => s.usdToCop);
   const currency = useSettingsStore((s) => s.defaultCurrency);
   const [q, setQ] = useState("");
   const [accountId, setAccountId] = useState<string | "all">("all");
@@ -47,10 +50,10 @@ export default function HistorialPage() {
   }, [txs, q, accountId, period]);
 
   const totals = useMemo(() => {
-    const income = filtered.filter((t) => t.kind === "income").reduce((s, t) => s + t.amount, 0);
-    const expense = filtered.filter((t) => t.kind === "expense").reduce((s, t) => s + t.amount, 0);
+    const income = filtered.filter((t) => t.kind === "income").reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0);
+    const expense = filtered.filter((t) => t.kind === "expense").reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0);
     return { income, expense, net: income - expense };
-  }, [filtered]);
+  }, [filtered, usdToCop]);
 
   return (
     <div className="p-4 md:p-8 space-y-4">

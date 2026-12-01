@@ -1,4 +1,6 @@
 "use client";
+import { useExchangeRateStore } from "@/lib/store/exchange-rate";
+import { transactionAmountInBase } from "@/lib/finance/net-worth";
 import { useMemo, useState } from "react";
 import { startOfMonth, subMonths, endOfMonth } from "date-fns";
 import { useTransactionsStore } from "@/lib/store/transactions";
@@ -23,6 +25,7 @@ type RangeKey = (typeof RANGES)[number]["key"];
 
 export function ExpensesBreakdown() {
   const txs = useTransactionsStore((s) => s.transactions);
+  const usdToCop = useExchangeRateStore((s) => s.usdToCop);
   const currency = useSettingsStore((s) => s.defaultCurrency);
   const categories = useCategoriesStore((s) => s.categories);
   const [range, setRange] = useState<RangeKey>("month");
@@ -48,12 +51,12 @@ export function ExpensesBreakdown() {
         const d = new Date(t.occurredAt);
         return d >= from && d <= to;
       })
-      .forEach((t) => m.set(t.category, (m.get(t.category) ?? 0) + t.amount));
+      .forEach((t) => m.set(t.category, (m.get(t.category) ?? 0) + transactionAmountInBase(t, usdToCop)));
     return [...m.entries()]
       .filter(([, v]) => v > 0)
       .sort((a, b) => b[1] - a[1])
       .map(([category, amount]) => ({ category, amount }));
-  }, [txs, from, to, categories]);
+  }, [txs, from, to, categories, usdToCop]);
 
   const total = totals.reduce((s, c) => s + c.amount, 0);
 

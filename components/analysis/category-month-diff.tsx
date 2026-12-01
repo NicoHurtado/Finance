@@ -1,4 +1,6 @@
 "use client";
+import { useExchangeRateStore } from "@/lib/store/exchange-rate";
+import { transactionAmountInBase } from "@/lib/finance/net-worth";
 import { useMemo } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { startOfMonth, endOfMonth, subMonths } from "date-fns";
@@ -11,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 export function CategoryMonthDiff() {
   const txs = useTransactionsStore((s) => s.transactions);
+  const usdToCop = useExchangeRateStore((s) => s.usdToCop);
   const currency = useSettingsStore((s) => s.defaultCurrency);
   const categories = useCategoriesStore((s) => s.categories);
 
@@ -35,9 +38,9 @@ export function CategoryMonthDiff() {
       .forEach((t) => {
         const d = new Date(t.occurredAt);
         if (inRange(d, thisStart, thisEnd)) {
-          thisMonth.set(t.category, (thisMonth.get(t.category) ?? 0) + t.amount);
+          thisMonth.set(t.category, (thisMonth.get(t.category) ?? 0) + transactionAmountInBase(t, usdToCop));
         } else if (inRange(d, lastStart, lastEnd)) {
-          lastMonth.set(t.category, (lastMonth.get(t.category) ?? 0) + t.amount);
+          lastMonth.set(t.category, (lastMonth.get(t.category) ?? 0) + transactionAmountInBase(t, usdToCop));
         }
       });
 
@@ -50,7 +53,7 @@ export function CategoryMonthDiff() {
     })
       .filter((r) => r.thisMonth > 0 || r.lastMonth > 0)
       .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
-  }, [txs, categories]);
+  }, [txs, categories, usdToCop]);
 
   const totalThis = rows.reduce((s, r) => s + r.thisMonth, 0);
   const totalLast = rows.reduce((s, r) => s + r.lastMonth, 0);

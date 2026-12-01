@@ -22,7 +22,7 @@ import {
 import { useTransactionsStore } from "@/lib/store/transactions";
 import { useAccountsStore } from "@/lib/store/accounts";
 import { useCategoriesStore } from "@/lib/store/categories";
-import { type Installments, type Transaction, type TransactionKind } from "@/lib/types";
+import { type Currency, type Installments, type Transaction, type TransactionKind } from "@/lib/types";
 import { InstallmentsPicker } from "./installments-picker";
 
 interface Props {
@@ -67,10 +67,16 @@ function TransactionEditForm({
   const [occurredAt, setOccurredAt] = useState(toLocalDateTime(tx.occurredAt));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [installments, setInstallments] = useState<Installments | undefined>(tx.installments);
+  const [currencyChoice, setCurrencyChoice] = useState<Currency | undefined>(tx.currency);
 
   const amountNum = parseFloat(amount || "0");
   const account = accounts.find((a) => a.id === accountId);
   const canDefer = kind === "expense" && account?.type === "credit";
+  // Solo las tarjetas de crédito llevan movimientos en otra moneda; los
+  // traslados conservan la suya (la otra pata depende de ella).
+  const canPickCurrency = account?.type === "credit" && tx.kind !== "transfer";
+  const txCurrency: Currency =
+    (canPickCurrency ? currencyChoice : undefined) ?? account?.currency ?? "COP";
   const canSave = amountNum > 0 && !!accountId && !!category;
 
   const save = async () => {
@@ -83,6 +89,9 @@ function TransactionEditForm({
       description: description || undefined,
       occurredAt: new Date(occurredAt).toISOString(),
       installments: canDefer && installments ? installments : null,
+      ...(tx.kind === "transfer"
+        ? {}
+        : { currency: canPickCurrency && txCurrency !== account?.currency ? txCurrency : null }),
     });
     toast.success("Transacción actualizada");
     onOpenChange(false);
@@ -137,10 +146,27 @@ function TransactionEditForm({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
+              {canPickCurrency && (
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                  {(["COP", "USD"] as const).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCurrencyChoice(c)}
+                      className={
+                        "rounded-md py-1.5 text-xs font-medium transition " +
+                        (txCurrency === c ? "bg-background shadow-sm" : "text-muted-foreground")
+                      }
+                    >
+                      {c === "COP" ? "Pesos (COP)" : "Dólares (USD)"}
+                    </button>
+                  ))}
+                </div>
+              )}
               {canDefer && (
                 <InstallmentsPicker
                   amount={amountNum}
-                  currency={account.currency}
+                  currency={txCurrency}
                   value={installments}
                   onChange={setInstallments}
                 />

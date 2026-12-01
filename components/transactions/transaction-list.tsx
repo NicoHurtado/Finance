@@ -1,4 +1,6 @@
 "use client";
+import { useExchangeRateStore } from "@/lib/store/exchange-rate";
+import { transactionAmountInBase } from "@/lib/finance/net-worth";
 import { useState } from "react";
 import { format, isToday, isYesterday } from "date-fns";
 import { es } from "date-fns/locale";
@@ -25,6 +27,7 @@ export function TransactionList({
   currency?: Currency;
 }) {
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const usdToCop = useExchangeRateStore((s) => s.usdToCop);
   const sorted = [...txs].sort(
     (a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt),
   );
@@ -48,7 +51,10 @@ export function TransactionList({
       {Array.from(groups.entries()).map(([key, items]) => {
         const date = new Date(items[0].occurredAt);
         const net = items.reduce(
-          (s, t) => s + (t.kind === "income" ? t.amount : t.kind === "expense" ? -t.amount : 0),
+          (s, t) => {
+            const amount = transactionAmountInBase(t, usdToCop);
+            return s + (t.kind === "income" ? amount : t.kind === "expense" ? -amount : 0);
+          },
           0,
         );
         return (

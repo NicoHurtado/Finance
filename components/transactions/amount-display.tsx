@@ -1,7 +1,7 @@
 "use client";
 import type { Currency } from "@/lib/types";
 
-const SYMBOL: Record<Currency, string> = { USD: "$", COP: "$" };
+const SYMBOL: Record<Currency, string> = { USD: "US$", COP: "$" };
 
 export function AmountDisplay({
   value,

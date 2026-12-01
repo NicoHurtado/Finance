@@ -63,7 +63,7 @@ export function TransactionItem({
           isTransfer && (isCardPayment ? "text-positive" : "text-foreground"),
         )}
       >
-        {signedAmount(tx.kind, tx.amount, currency)}
+        {signedAmount(tx.kind, tx.amount, tx.currency ?? currency)}
       </div>
     </button>
   );

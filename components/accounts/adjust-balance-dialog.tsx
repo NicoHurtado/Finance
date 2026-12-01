@@ -13,14 +13,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useTransactionsStore } from "@/lib/store/transactions";
-import { formatAccountBalance, formatMoney } from "@/lib/finance/format";
-import type { Account } from "@/lib/types";
+import { formatAccountBalance, formatMoneyLabeled } from "@/lib/finance/format";
+import type { Account, Currency } from "@/lib/types";
+import type { CreditDebts } from "@/lib/finance/credit";
 
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   account: Account;
   currentBalance: number;
+  /** Tarjetas de crédito: deuda en pesos y en dólares, que se ajustan aparte. */
+  creditDebts?: CreditDebts;
 }
 
 /**
@@ -28,10 +31,13 @@ interface Props {
  * banco y se registra un único movimiento por la diferencia, sin tocar el
  * balance inicial ni tener que cuadrar movimientos a mano.
  */
-export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalance }: Props) {
+export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalance: accountBalance, creditDebts }: Props) {
   const addTx = useTransactionsStore((s) => s.add);
   const [value, setValue] = useState("");
   const [loading, setLoading] = useState(false);
+  const [currency, setCurrency] = useState<Currency>(account.currency);
+  const currentBalance = creditDebts ? creditDebts[currency] : accountBalance;
+  const foreign = account.type === "credit" && currency !== account.currency;
 
   const target = parseFloat(value);
   const hasValue = value !== "" && !Number.isNaN(target);
@@ -62,6 +68,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
           category: "Ajuste",
           description: "Ajuste manual de balance",
           occurredAt: now,
+          ...(foreign ? { currency } : {}),
         });
         if (!saved) return;
       } else {
@@ -94,12 +101,34 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
         </DialogDescription>
 
         <div className="space-y-4 pt-1">
+          {creditDebts && (
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted p-1">
+              {(["COP", "USD"] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    setCurrency(c);
+                    setValue("");
+                  }}
+                  className={cn(
+                    "rounded-md py-1.5 text-sm font-medium transition",
+                    currency === c ? "bg-background shadow-sm" : "text-muted-foreground",
+                  )}
+                >
+                  {c === "COP" ? "Deuda en pesos" : "Deuda en dólares"}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="rounded-xl bg-muted px-4 py-3 flex items-center justify-between">
             <span className="text-sm text-muted-foreground">
               {account.type === "credit" ? "Deuda actual" : "Balance actual"}
             </span>
             <span className="text-base font-bold tabular-nums">
-              {formatAccountBalance(account.type, currentBalance, account.currency)}
+              {account.type === "credit"
+                ? `${currentBalance > 0 ? "-" : ""}${formatMoneyLabeled(currentBalance, currency)}`
+                : formatAccountBalance(account.type, currentBalance, account.currency)}
             </span>
           </div>
 
@@ -130,7 +159,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
                 )}
               >
                 {delta > 0 ? "+" : delta < 0 ? "-" : ""}
-                {formatMoney(Math.abs(delta), account.currency)}
+                {formatMoneyLabeled(Math.abs(delta), currency)}
               </span>
             </div>
           )}

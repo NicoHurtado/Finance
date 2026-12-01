@@ -11,11 +11,13 @@ import { Progress } from "@/components/ui/progress";
 import { useAccountsStore } from "@/lib/store/accounts";
 import { useTransactionsStore } from "@/lib/store/transactions";
 import { useUIStore } from "@/lib/store/ui";
-import { computeAccountBalance } from "@/lib/finance/net-worth";
-import { formatAccountBalance, formatMoney } from "@/lib/finance/format";
+import { computeAccountBalance, transactionsInCurrency } from "@/lib/finance/net-worth";
+import { formatAccountBalance, formatMoney, formatMoneyLabeled } from "@/lib/finance/format";
 import {
   utilizationPct,
   availableCredit,
+  creditDebts,
+  creditTotalDebt,
 } from "@/lib/finance/credit";
 import { accruedYield, daysToMaturity } from "@/lib/finance/fixed-income";
 import { CardPhoto } from "@/components/accounts/card-photo";
@@ -32,6 +34,8 @@ import { AdjustBalanceDialog } from "@/components/accounts/adjust-balance-dialog
 import { InvestmentBalanceChart } from "@/components/accounts/investment-balance-chart";
 import { InstallmentPurchases } from "@/components/accounts/installment-purchases";
 import { creditPaymentSummary } from "@/lib/finance/installments";
+import type { CreditDebts } from "@/lib/finance/credit";
+import type { Currency } from "@/lib/types";
 
 export default function AccountDetailPage({
   params,
@@ -102,11 +106,14 @@ export default function AccountDetailPage({
     for (const t of txs) {
       if (new Date(t.occurredAt) < ms) continue;
       count++;
+      // Las cifras del mes van en la moneda de la cuenta; los movimientos de
+      // una tarjeta en la otra moneda solo cuentan como movimiento.
+      if (t.currency && t.currency !== account?.currency) continue;
       if (t.kind === "income") income += t.amount;
       else if (t.kind === "expense") expense += t.amount;
     }
     return { income, expense, net: income - expense, count };
-  }, [txs]);
+  }, [txs, account?.currency]);
 
   // Al recargar de golpe, el store todavía no tiene nada: eso no es una cuenta
   // inexistente, es que aún no ha llegado. Sin esta distinción la pantalla
@@ -152,8 +159,25 @@ export default function AccountDetailPage({
           account.type === "fixed_income" ? account.annualRate : undefined,
         );
 
-  const util = account.type === "credit" ? utilizationPct(account, txs) : 0;
-  const payment = account.type === "credit" ? creditPaymentSummary(txs, balance) : null;
+  const util = account.type === "credit" ? utilizationPct(account, txs, usdToCop) : 0;
+  const available = account.type === "credit" ? availableCredit(account, txs, usdToCop) : 0;
+
+  // Una tarjeta de crédito lleva dos deudas distintas: en pesos y en dólares.
+  // Cada una tiene su propio pago del mes y sus compras a cuotas; la deuda
+  // general las suma en pesos con la TRM del día.
+  const debts = account.type === "credit" ? creditDebts(account, txs) : null;
+  const generalDebt = debts ? creditTotalDebt(debts, usdToCop) : 0;
+  const payments =
+    account.type === "credit" && debts
+      ? (["COP", "USD"] as const).map((currency) => ({
+          currency,
+          summary: creditPaymentSummary(
+            transactionsInCurrency(account, txs, currency),
+            debts[currency],
+          ),
+        }))
+      : [];
+  const payment = payments.find((p) => p.currency === account.currency)?.summary ?? null;
   const hasDeferred = !!payment && payment.active.length > 0;
 
   /** Cifras del producto: mismas casillas para todos, contenido por tipo. */
@@ -163,9 +187,9 @@ export default function AccountDetailPage({
           { label: "Límite utilizado", value: `${util.toFixed(0)}%`, tone: "down", progress: Math.min(100, util) },
           {
             label: "Crédito disponible",
-            value: formatMoney(availableCredit(account, txs), account.currency),
+            value: formatMoney(available, account.currency),
             tone: "up",
-            progress: account.creditLimit > 0 ? (availableCredit(account, txs) / account.creditLimit) * 100 : 0,
+            progress: account.creditLimit > 0 ? (available / account.creditLimit) * 100 : 0,
           },
           { label: "Cupo total", value: formatMoney(account.creditLimit, account.currency) },
           { label: "Movimientos del mes", value: String(monthStats.count) },
@@ -272,6 +296,14 @@ export default function AccountDetailPage({
         )}
 
         <div className="flex flex-col gap-5">
+          {debts ? (
+            <CreditDebtsHeadline
+              debts={debts}
+              generalDebt={generalDebt}
+              usdToCop={usdToCop}
+              payments={payments}
+            />
+          ) : (
           <div>
             <div className="text-[12px] font-medium tracking-[-0.005em] text-muted-foreground">
               {heading}
@@ -305,6 +337,7 @@ export default function AccountDetailPage({
               <div className="mt-1.5 text-xs text-muted-foreground">Vence el {account.maturityDate}</div>
             )}
           </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {metrics.map((m) => (
@@ -361,7 +394,11 @@ export default function AccountDetailPage({
 
       {account.type === "investment" && <InvestmentBalanceChart account={account} />}
 
-      {hasDeferred && payment && <InstallmentPurchases summary={payment} currency={account.currency} />}
+      {payments.map(({ currency, summary }) =>
+        summary.active.length > 0 ? (
+          <InstallmentPurchases key={currency} summary={summary} currency={currency} />
+        ) : null,
+      )}
 
       <AccountActivity accountId={account.id} />
 
@@ -370,7 +407,7 @@ export default function AccountDetailPage({
           open={payOpen}
           onOpenChange={setPayOpen}
           creditAccount={account}
-          currentDebt={balance}
+          debts={debts!}
         />
       )}
 
@@ -390,6 +427,7 @@ export default function AccountDetailPage({
         onOpenChange={setAdjustOpen}
         account={account}
         currentBalance={balance}
+        creditDebts={debts ?? undefined}
       />
 
       {account.type === "debit" && (
@@ -400,6 +438,90 @@ export default function AccountDetailPage({
           sourceBalance={balance}
         />
       )}
+    </div>
+  );
+}
+
+type PaymentByCurrency = {
+  currency: Currency;
+  summary: ReturnType<typeof creditPaymentSummary>;
+};
+
+/** Deuda en pesos y deuda en dólares de una tarjeta, más su suma (deuda
+ *  general) en pesos con la TRM. */
+function CreditDebtsHeadline({
+  debts,
+  generalDebt,
+  usdToCop,
+  payments,
+}: {
+  debts: CreditDebts;
+  generalDebt: number;
+  usdToCop: number | null;
+  payments: PaymentByCurrency[];
+}) {
+  const signed = (amount: number, currency: Currency) =>
+    `${amount > 0 ? "-" : ""}${formatMoneyLabeled(amount, currency)}`;
+  const usdInCop = usdToCop ? debts.USD * usdToCop : null;
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-4">
+        {(["COP", "USD"] as const).map((currency) => {
+          const amount = debts[currency];
+          const payment = payments.find((p) => p.currency === currency)?.summary;
+          const deferred = !!payment && payment.active.length > 0;
+          return (
+            <div key={currency} className="min-w-0">
+              <div className="text-[12px] font-medium tracking-[-0.005em] text-muted-foreground">
+                {currency === "COP" ? "Deuda en pesos" : "Deuda en dólares"}
+              </div>
+              <div
+                className={cn(
+                  "mt-1 truncate text-[1.6rem] md:text-[2.25rem] font-semibold leading-none tabular-nums",
+                  amount > 0 && "text-destructive",
+                )}
+              >
+                {signed(amount, currency)}
+              </div>
+              {currency === "USD" && (
+                <div className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+                  {usdInCop != null
+                    ? `≈ ${usdInCop > 0 ? "-" : ""}${formatMoney(usdInCop, "COP")} COP`
+                    : "TRM no disponible"}
+                </div>
+              )}
+              {deferred && payment && (
+                <div className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+                  Pago del mes{" "}
+                  <span className="font-medium text-foreground">
+                    {formatMoneyLabeled(payment.monthlyPayment, currency)}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-muted/50 px-4 py-3">
+        <div className="text-[12px] font-medium tracking-[-0.005em] text-muted-foreground">
+          Deuda general
+          {usdToCop && debts.USD !== 0 && (
+            <span className="ml-1 font-normal text-muted-foreground/80">
+              · TRM {formatMoney(usdToCop, "COP")}
+            </span>
+          )}
+        </div>
+        <div
+          className={cn(
+            "text-lg font-semibold tabular-nums",
+            generalDebt > 0 && "text-destructive",
+          )}
+        >
+          {generalDebt > 0 ? "-" : ""}
+          {formatMoney(generalDebt, "COP")}
+        </div>
+      </div>
     </div>
   );
 }

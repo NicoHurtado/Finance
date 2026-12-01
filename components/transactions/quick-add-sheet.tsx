@@ -18,7 +18,7 @@ import { CategoryPicker } from "./category-picker"
 import { NumericKeypad } from "./numeric-keypad"
 import { AccountPicker } from "./account-picker"
 import { InstallmentsPicker } from "./installments-picker"
-import { type Installments, type TransactionKind } from "@/lib/types"
+import { type Currency, type Installments, type TransactionKind } from "@/lib/types"
 import { useCategoriesStore } from "@/lib/store/categories"
 import { getCategoryIcon } from "@/lib/finance/categories"
 import { cn } from "@/lib/utils"
@@ -66,6 +66,7 @@ function QuickAddBody({
   const [destinationId, setDestinationId] = useState<string | undefined>()
   const [description, setDescription] = useState("")
   const [installments, setInstallments] = useState<Installments | undefined>()
+  const [currencyChoice, setCurrencyChoice] = useState<Currency | undefined>()
 
   const amountInputRef = useRef<HTMLInputElement>(null)
 
@@ -80,12 +81,38 @@ function QuickAddBody({
   const amountNum = parseFloat(amount || "0")
   const sourceAccount = accounts.find((a) => a.id === accountId)
   const destinationAccount = accounts.find((a) => a.id === destinationId)
+  // Las tarjetas de crédito llevan deuda en pesos y en dólares por separado:
+  // el movimiento se registra en la moneda elegida.
+  const isCreditMovement = !isTransfer && sourceAccount?.type === "credit"
+  const txCurrency: Currency =
+    (isCreditMovement ? currencyChoice : undefined) ??
+    sourceAccount?.currency ??
+    defaultCurrency
+  const currencyToggle = isCreditMovement ? (
+    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+      {(["COP", "USD"] as const).map((c) => (
+        <button
+          key={c}
+          type="button"
+          onClick={() => setCurrencyChoice(c)}
+          className={cn(
+            "rounded-md py-1.5 text-xs font-medium transition",
+            txCurrency === c
+              ? "bg-background shadow-sm"
+              : "text-muted-foreground"
+          )}
+        >
+          {c === "COP" ? "Pesos (COP)" : "Dólares (USD)"}
+        </button>
+      ))}
+    </div>
+  ) : null
   // Las compras con tarjeta de crédito pueden diferirse; por defecto, 1 cuota.
   const canDefer = kind === "expense" && sourceAccount?.type === "credit"
   const installmentsPicker = canDefer ? (
     <InstallmentsPicker
       amount={amountNum}
-      currency={sourceAccount.currency}
+      currency={txCurrency}
       value={installments}
       onChange={setInstallments}
     />
@@ -153,6 +180,9 @@ function QuickAddBody({
       description: description || undefined,
       occurredAt: now,
       ...(canDefer && installments ? { installments } : {}),
+      ...(isCreditMovement && txCurrency !== sourceAccount.currency
+        ? { currency: txCurrency }
+        : {}),
     })
     if (!saved) return
     await setLastUsedAccount(accountId)
@@ -234,6 +264,7 @@ function QuickAddBody({
             <div className="space-y-1.5">
               <Label>Cuenta</Label>
               <AccountPicker value={accountId} onChange={setAccountId} />
+              {currencyToggle}
               {installmentsPicker}
             </div>
 
@@ -319,7 +350,7 @@ function QuickAddBody({
 
       <AmountDisplay
         value={amount}
-        currency={defaultCurrency}
+        currency={isTransfer ? defaultCurrency : txCurrency}
         tone={isTransfer ? "income" : kind === "income" ? "income" : "expense"}
       />
 
@@ -351,6 +382,7 @@ function QuickAddBody({
           <div className="space-y-2">
             <div className="text-xs text-muted-foreground">Cuenta</div>
             <AccountPicker value={accountId} onChange={setAccountId} />
+            {currencyToggle}
             {installmentsPicker}
           </div>
         </>

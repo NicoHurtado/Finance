@@ -2,19 +2,33 @@
 import { create } from "zustand"
 import { v4 as uuid } from "uuid"
 import { toast } from "sonner"
-import type { Installments, Transaction } from "@/lib/types"
+import type { Currency, Installments, Transaction } from "@/lib/types"
+import { useAccountsStore } from "./accounts"
 
-/** `installments: null` quita el plan de cuotas (vuelve a una cuota). */
-export type TransactionPatch = Partial<Omit<Transaction, "installments">> & {
+/** `installments: null` quita el plan de cuotas (vuelve a una cuota).
+ *  `currency: null` vuelve a la moneda de la cuenta. */
+export type TransactionPatch = Partial<
+  Omit<Transaction, "installments" | "currency">
+> & {
   installments?: Installments | null
+  currency?: Currency | null
 }
 
 function applyPatch(tx: Transaction, patch: TransactionPatch): Transaction {
-  const { installments, ...rest } = patch
+  const { installments, currency, ...rest } = patch
   const next: Transaction = { ...tx, ...rest }
   if (installments) next.installments = installments
   else if (installments === null) delete next.installments
+  if (currency) next.currency = currency
+  else if (currency === null) delete next.currency
   return next
+}
+
+/** Moneda efectiva de un movimiento (la suya o la de su cuenta). */
+function legCurrency(tx: Transaction): Currency | undefined {
+  return (
+    tx.currency ?? useAccountsStore.getState().getById(tx.accountId)?.currency
+  )
 }
 import { normalizeTransaction } from "@/lib/finance/transactions"
 
@@ -183,7 +197,12 @@ export const useTransactionsStore = create<State>()((set, get) => ({
         : undefined
     const siblingPatch: Partial<Transaction> = {}
     if (sibling) {
-      if (patch.amount !== undefined) siblingPatch.amount = patch.amount
+      // Entre monedas cada pata tiene su propio monto: solo se iguala la fecha.
+      if (
+        patch.amount !== undefined &&
+        legCurrency(target!) === legCurrency(sibling)
+      )
+        siblingPatch.amount = patch.amount
       if (patch.occurredAt !== undefined)
         siblingPatch.occurredAt = patch.occurredAt
     }

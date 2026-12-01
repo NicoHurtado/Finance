@@ -20,7 +20,7 @@ import {
 import { useAccountsStore } from "@/lib/store/accounts";
 import { useTransactionsStore } from "@/lib/store/transactions";
 import { useSettingsStore } from "@/lib/store/settings";
-import { computeAccountBalance, toBaseCurrency } from "@/lib/finance/net-worth";
+import { accountBalanceInBase, transactionAmountInBase } from "@/lib/finance/net-worth";
 import { formatMoney } from "@/lib/finance/format";
 import { useCategoriesStore } from "@/lib/store/categories";
 import { useExchangeRateStore } from "@/lib/store/exchange-rate";
@@ -83,7 +83,7 @@ export default function AnalisisPage() {
     };
     accounts.forEach((a) => {
       if (a.type === "credit") return; // deuda, no es activo
-      totals[a.type] += Math.max(0, toBaseCurrency(computeAccountBalance(a, txs), a.currency, usdToCop));
+      totals[a.type] += Math.max(0, accountBalanceInBase(a, txs, usdToCop));
     });
     return Object.entries(totals)
       .filter(([, v]) => v > 0)
@@ -107,7 +107,7 @@ export default function AnalisisPage() {
     categories.forEach((c) => map.set(c.name, 0));
     txs
       .filter((t) => t.kind === "expense" && new Date(t.occurredAt) >= fromDate)
-      .forEach((t) => map.set(t.category, (map.get(t.category) ?? 0) + t.amount));
+      .forEach((t) => map.set(t.category, (map.get(t.category) ?? 0) + transactionAmountInBase(t, usdToCop)));
     return [...map.entries()]
       .filter(([, v]) => v > 0)
       .sort((a, b) => b[1] - a[1])
@@ -116,7 +116,7 @@ export default function AnalisisPage() {
         amount,
         fill: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
       }));
-  }, [txs, fromDate, categories]);
+  }, [txs, fromDate, categories, usdToCop]);
 
   const totalExpenses = categoryTotals.reduce((s, d) => s + d.amount, 0);
 
@@ -124,8 +124,8 @@ export default function AnalisisPage() {
     () =>
       txs
         .filter((t) => t.kind === "income" && new Date(t.occurredAt) >= fromDate)
-        .reduce((s, t) => s + t.amount, 0),
-    [txs, fromDate],
+        .reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0),
+    [txs, fromDate, usdToCop],
   );
   const netFlow = totalIncome - totalExpenses;
 

@@ -122,7 +122,7 @@ export function TransactionsTable({
                       t.kind === "transfer" && !isCardPayment && "text-foreground",
                     )}
                   >
-                    {signedAmount(t.kind, t.amount, currency)}
+                    {signedAmount(t.kind, t.amount, t.currency ?? currency)}
                   </TableCell>
                 </TableRow>
               );
