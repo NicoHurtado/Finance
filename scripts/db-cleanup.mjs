@@ -57,11 +57,23 @@ try {
   await dropIndexSafe("transactions", "occurredAt_desc"); // covered by userId_occurredAt_desc
   await dropIndexSafe("transactions", "accountId_occurredAt_desc"); // covered by userId_accountId_occurredAt_desc
 
-  // 3. De-duplicate IBKR sync adjustments: keep the latest per account per day.
+  // 3. Drop the leftovers of the old Interactive Brokers Flex sync (the Flex
+  //    URL and the encrypted token) from investment accounts.
+  {
+    const legacy = { $or: [{ syncUrl: { $exists: true } }, { syncToken: { $exists: true } }] };
+    const n = await db.collection("accounts").countDocuments(legacy);
+    log(`legacy IBKR sync fields: ${n} account(s)`);
+    if (!DRY && n > 0) {
+      const r = await db.collection("accounts").updateMany(legacy, { $unset: { syncUrl: "", syncToken: "" } });
+      log(`  cleaned ${r.modifiedCount}`);
+    }
+  }
+
+  // 4. De-duplicate sync adjustments: keep the latest per account per day.
   const groups = await db
     .collection("transactions")
     .aggregate([
-      { $match: { description: "Sincronización IBKR", kind: "adjustment" } },
+      { $match: { description: { $in: ["Sincronización IBKR", "Sincronización Trii"] }, kind: "adjustment" } },
       { $addFields: { day: { $substr: ["$occurredAt", 0, 10] } } },
       { $sort: { occurredAt: 1 } },
       {
@@ -80,7 +92,7 @@ try {
     log(`  deleted ${r.deletedCount}`);
   }
 
-  // 4. Report username index uniqueness (informational — fix is in app code).
+  // 5. Report username index uniqueness (informational — fix is in app code).
   const userIdx = await db.collection("users").indexes();
   const uname = userIdx.find((i) => i.key && i.key.username === 1);
   if (!uname) {

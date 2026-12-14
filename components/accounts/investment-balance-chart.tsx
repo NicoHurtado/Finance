@@ -22,7 +22,7 @@ type Point = { ts: number; label: string; value: number };
 /**
  * Movimiento del balance de la cuenta de inversión a lo largo del tiempo.
  * El balance de inversión equivale al último ajuste registrado, así que la
- * serie de ajustes (sincronizaciones de IBKR + actualizaciones manuales)
+ * serie de ajustes (sincronizaciones con Trii + actualizaciones manuales)
  * describe cómo sube o baja el balance: cuando se añade plata sube, y si en
  * una sincronización el precio bajó, baja.
  */

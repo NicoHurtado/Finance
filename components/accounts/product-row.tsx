@@ -21,7 +21,7 @@ export function ProductRow({ account, className }: { account: Account; className
   const txs = useTransactionsStore((s) => s.forAccount(account.id));
   const balance = computeAccountBalance(account, txs);
   const usdToCop = useExchangeRateStore((s) => s.usdToCop);
-  // Los productos en dólares (p. ej. IBKR) se leen en pesos con la TRM del
+  // Los productos en dólares se leen en pesos con la TRM del
   // día; el valor original en USD queda debajo, pequeño, como referencia.
   const showInCop = account.currency === "USD" && usdToCop != null;
   const accent = getColorDef(account.color as AccountColor | undefined).base;

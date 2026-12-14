@@ -22,6 +22,7 @@ import { AccountPreviewCard } from "@/components/accounts/account-preview-card";
 import { ColorPicker } from "@/components/accounts/color-picker";
 import { CardNetworkPicker } from "@/components/accounts/card-network-picker";
 import { CardPresetPicker } from "@/components/accounts/card-preset-picker";
+import { TriiSyncField } from "@/components/accounts/trii-sync-field";
 import { useAccountsStore } from "@/lib/store/accounts";
 import { useSettingsStore } from "@/lib/store/settings";
 import type { AccountType, CardNetwork, Currency } from "@/lib/types";
@@ -55,9 +56,7 @@ export default function NuevaCuentaPage() {
   const [network, setNetwork] = useState<CardNetwork>("visa");
 
   // investment sync
-  const [syncEnabled, setSyncEnabled] = useState(false);
-  const [syncUrl, setSyncUrl] = useState("");
-  const [syncToken, setSyncToken] = useState("");
+  const [triiSync, setTriiSync] = useState(false);
 
   // fixed income
   const [annualRate, setAnnualRate] = useState("");
@@ -126,8 +125,7 @@ export default function NuevaCuentaPage() {
       add({
         ...base,
         type: "investment",
-        syncUrl: syncEnabled && syncUrl.trim() ? syncUrl.trim() : undefined,
-        syncToken: syncEnabled && syncToken.trim() ? syncToken.trim() : undefined,
+        syncSource: triiSync ? "trii" : undefined,
       } as Parameters<typeof add>[0]);
     } else {
       add(base as Parameters<typeof add>[0]);
@@ -259,7 +257,7 @@ export default function NuevaCuentaPage() {
                     maxLength={5}
                     value={miniLabel}
                     onChange={(e) => setMiniLabel(e.target.value.toUpperCase())}
-                    placeholder={type === "fixed_income" ? "Ej: NUB, CDT" : "Ej: IBKR, BTC"}
+                    placeholder={type === "fixed_income" ? "Ej: NUB, CDT" : "Ej: TRII, BTC"}
                   />
                   <p className="text-xs text-muted-foreground">
                     Aparece dentro del mini-cuadro de color (máx. 5 caracteres).
@@ -384,47 +382,7 @@ export default function NuevaCuentaPage() {
           {type === "investment" && (
             <div className="surface rounded-2xl p-5 space-y-4">
               <SectionHeading>Sincronización (opcional)</SectionHeading>
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="sync-enabled"
-                    checked={syncEnabled}
-                    onCheckedChange={(v) => setSyncEnabled(v === true)}
-                  />
-                  <Label htmlFor="sync-enabled" className="text-sm font-normal cursor-pointer">
-                    Sincronizar balance automáticamente (IBKR Flex Query)
-                  </Label>
-                </div>
-                {syncEnabled && (
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="sync-url">URL Flex Query (SendRequest)</Label>
-                      <Input
-                        id="sync-url"
-                        value={syncUrl}
-                        onChange={(e) => setSyncUrl(e.target.value)}
-                        placeholder="https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService/SendRequest?q=QUERY_ID&v=3"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        En IBKR: Reports → Flex Queries → copia la URL del SendRequest sin el token.
-                      </p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="sync-token">Flex Token</Label>
-                      <Input
-                        id="sync-token"
-                        type="password"
-                        value={syncToken}
-                        onChange={(e) => setSyncToken(e.target.value)}
-                        placeholder="Token de IBKR Flex Web Service"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        En IBKR: Settings → Account Settings → Flex Web Service → Generate Token.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <TriiSyncField checked={triiSync} onCheckedChange={setTriiSync} />
             </div>
           )}
 

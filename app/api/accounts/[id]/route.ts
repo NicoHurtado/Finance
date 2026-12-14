@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db/mongodb";
 import type { Account } from "@/lib/types";
-import { encrypt } from "@/lib/crypto";
 import { requireUid } from "@/lib/api-auth";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +14,7 @@ export async function PATCH(
   const uid = auth;
 
   const { id } = await params;
-  const patch = (await req.json()) as Partial<Account> & { syncToken?: string };
+  const patch = (await req.json()) as Partial<Account>;
   const db = await getDb();
   // Strip fields the client must never override.
   const { id: _ignore, userId: _uidIgnore, ...rest } = patch as {
@@ -26,9 +25,10 @@ export async function PATCH(
   void _ignore;
   void _uidIgnore;
 
-  // Encrypt syncToken before storing — never save plain text
-  if (typeof rest.syncToken === "string" && rest.syncToken) {
-    rest.syncToken = encrypt(rest.syncToken);
+  // Los datos de sincronización los escribe solo la integración; los viejos
+  // campos de IBKR (syncUrl/syncToken) sí se pueden borrar (null) pero no fijar.
+  for (const k of ["lastSyncDate", "lastSyncAt", "lastSyncBreakdown", "syncUrl", "syncToken"]) {
+    if (rest[k] !== null) delete rest[k];
   }
 
   // Nulls mean "remove this field" (JSON can't carry undefined): translate to $unset
@@ -48,7 +48,7 @@ export async function PATCH(
     await db.collection<Account>("accounts").updateOne({ id, userId: uid }, ops);
   }
 
-  // Return doc without syncToken (server-only secret)
+  // Return doc without legacy syncToken / userId
   const doc = await db.collection<Account>("accounts").findOne(
     { id, userId: uid },
     { projection: { _id: 0, syncToken: 0, userId: 0 } },

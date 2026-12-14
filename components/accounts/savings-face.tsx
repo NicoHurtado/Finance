@@ -45,7 +45,7 @@ export function savingsIcon(type: "fixed_income" | "investment", className?: str
 
 /**
  * Segunda línea de la ficha: la entidad y, en renta fija, la tasa. La entidad
- * se omite cuando el nombre ya la dice ("IBKR Interactive Brokers" · IBKR).
+ * se omite cuando el nombre ya la dice ("Cartera Trii" · Trii).
  */
 export function savingsSubtitle(
   type: "fixed_income" | "investment",

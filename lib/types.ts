@@ -35,9 +35,13 @@ export interface DebitAccount extends BaseAccount {
 }
 export interface InvestmentAccount extends BaseAccount {
   type: "investment";
-  syncUrl?: string;
-  syncToken?: string;
+  /** Plataforma desde la que se sincroniza el valor (p. ej. "trii"). */
+  syncSource?: "trii";
   lastSyncDate?: string; // YYYY-MM-DD — date of last successful sync
+  /** ISO timestamp of the last successful sync. */
+  lastSyncAt?: string;
+  /** Desglose de la última sincronización, en la moneda de cada parte. */
+  lastSyncBreakdown?: { cop: number; usd: number; usdToCop?: number };
 }
 export interface CreditAccount extends BaseAccount {
   type: "credit";

@@ -27,6 +27,7 @@ import { AccountPreviewCard } from "@/components/accounts/account-preview-card";
 import { ColorPicker } from "@/components/accounts/color-picker";
 import { CardNetworkPicker } from "@/components/accounts/card-network-picker";
 import { CardPresetPicker } from "@/components/accounts/card-preset-picker";
+import { TriiSyncField } from "@/components/accounts/trii-sync-field";
 import { useAccountsStore } from "@/lib/store/accounts";
 import type { Account, CardNetwork, Currency } from "@/lib/types";
 import type { AccountColor } from "@/lib/finance/colors";
@@ -109,14 +110,8 @@ export default function EditarCuentaPage({
   const [showOnHome, setShowOnHome] = useState(account?.showOnHome !== false);
 
   // investment sync
-  const [syncEnabled, setSyncEnabled] = useState(
-    account?.type === "investment" ? !!(account.syncUrl) : false,
-  );
-  const [syncUrl, setSyncUrl] = useState(
-    account?.type === "investment" ? (account.syncUrl ?? "") : "",
-  );
-  const [syncToken, setSyncToken] = useState(
-    account?.type === "investment" ? (account.syncToken ?? "") : "",
+  const [triiSync, setTriiSync] = useState(
+    account?.type === "investment" ? account.syncSource === "trii" : false,
   );
 
   if (!account) {
@@ -184,13 +179,11 @@ export default function EditarCuentaPage({
     } else if (account.type === "investment") {
       await update(id, {
         ...basePatch,
-        // Si el sync está apagado se borran ambos campos; si está activo pero el
-        // token quedó vacío, no se toca (el token guardado nunca llega al cliente).
-        syncUrl: syncEnabled && syncUrl.trim() ? syncUrl.trim() : null,
-        syncToken: syncEnabled
-          ? syncToken.trim() || undefined
-          : null,
-      } as Partial<Account>);
+        syncSource: triiSync ? "trii" : null,
+        // Restos de la antigua sincronización con Interactive Brokers.
+        syncUrl: null,
+        syncToken: null,
+      } as unknown as Partial<Account>);
     } else {
       await update(id, basePatch);
     }
@@ -434,7 +427,7 @@ export default function EditarCuentaPage({
             value={miniLabel}
             onChange={(e) => setMiniLabel(e.target.value.toUpperCase())}
             placeholder={
-              account.type === "fixed_income" ? "Ej: NUB, CDT" : "Ej: IBKR, BTC"
+              account.type === "fixed_income" ? "Ej: NUB, CDT" : "Ej: TRII, BTC"
             }
           />
           <p className="text-xs text-muted-foreground">
@@ -466,37 +459,7 @@ export default function EditarCuentaPage({
 
           {account.type === "investment" && (
             <div className="space-y-3 pt-2 border-t">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="sync-enabled"
-                  checked={syncEnabled}
-                  onCheckedChange={(v) => setSyncEnabled(v === true)}
-                />
-                <Label htmlFor="sync-enabled" className="text-sm font-normal cursor-pointer">
-                  Sincronizar balance automáticamente (IBKR Flex Query)
-                </Label>
-              </div>
-              {syncEnabled && (
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <Label>URL Flex Query (SendRequest)</Label>
-                    <Input
-                      value={syncUrl}
-                      onChange={(e) => setSyncUrl(e.target.value)}
-                      placeholder="https://ndcdyn.interactivebrokers.com/.../SendRequest?q=QUERY_ID&v=3"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Flex Token</Label>
-                    <Input
-                      type="password"
-                      value={syncToken}
-                      onChange={(e) => setSyncToken(e.target.value)}
-                      placeholder="Token de IBKR Flex Web Service"
-                    />
-                  </div>
-                </div>
-              )}
+              <TriiSyncField checked={triiSync} onCheckedChange={setTriiSync} />
             </div>
           )}
 

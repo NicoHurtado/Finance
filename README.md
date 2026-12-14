@@ -27,6 +27,19 @@ The UI is in Spanish and amounts are handled in Colombian pesos (COP).
   token, created in *Cuentas → Mensajes*). Purchases, transfers, QR payments and
   incoming money are parsed and matched to an account by the last 4 digits;
   anything unreadable stays in a review list.
+- **Trii sync** — Investment accounts can be linked to a [trii](https://trii.co)
+  portfolio (*Editar → Sincronizar el valor con mi cartera de Trii*). trii has no
+  public API, so a scheduled Claude task with the trii connector reads the
+  portfolio (local stocks, funds, cash and US stocks) and posts it to
+  `POST /api/integrations/investments` with the same personal Bearer token as
+  the bank SMS:
+
+  ```json
+  { "source": "trii", "cop": 1500000, "usd": 120.5 }
+  ```
+
+  Dollars are converted with the day's TRM; one balance adjustment is kept per
+  account per day, and it stays out of the history.
 - **PWA** — Installable on mobile and desktop, with offline-friendly UX and a
   home-screen shortcut for quick transaction entry.
 - **Secure auth** — Email/password accounts with JWT stored in an httpOnly cookie.

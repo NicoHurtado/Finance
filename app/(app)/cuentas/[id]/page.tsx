@@ -1,10 +1,9 @@
 "use client";
-import { use, useState, useCallback, useEffect, useMemo } from "react";
+import { use, useState, useCallback, useMemo } from "react";
 import { startOfMonth } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Pencil, Plus, Scale } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
@@ -32,6 +31,7 @@ import { useExchangeRateStore } from "@/lib/store/exchange-rate";
 import { AccountActivity } from "@/components/accounts/account-activity";
 import { AdjustBalanceDialog } from "@/components/accounts/adjust-balance-dialog";
 import { InvestmentBalanceChart } from "@/components/accounts/investment-balance-chart";
+import { SyncStatus } from "@/components/accounts/sync-status";
 import { InstallmentPurchases } from "@/components/accounts/installment-purchases";
 import { creditPaymentSummary } from "@/lib/finance/installments";
 import type { CreditDebts } from "@/lib/finance/credit";
@@ -55,36 +55,6 @@ export default function AccountDetailPage({
   const [depositMode, setDepositMode] = useState<"ingreso" | "retiro">("ingreso");
   const [transferOpen, setTransferOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
-  const [syncing, setSyncing] = useState(false);
-  const refreshTxs = useTransactionsStore((s) => s.refresh);
-  const refreshAccounts = useAccountsStore((s) => s.refresh);
-
-  const syncBalance = useCallback(async (silent = false) => {
-    setSyncing(true);
-    try {
-      const res = await fetch(`/api/accounts/${id}/sync`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Error al sincronizar");
-      if (!silent) toast.success(`Balance sincronizado: ${data.balance.toLocaleString()}`);
-      await Promise.all([refreshTxs(), refreshAccounts()]);
-    } catch (err) {
-      if (!silent) toast.error(err instanceof Error ? err.message : "Error al sincronizar");
-    } finally {
-      setSyncing(false);
-    }
-  }, [id, refreshTxs, refreshAccounts]);
-
-  // Auto-sync once per day for investment accounts with sync configured
-  useEffect(() => {
-    if (account?.type !== "investment") return;
-    const inv = account as import("@/lib/types").InvestmentAccount;
-    if (!inv.syncUrl) return;
-    const today = new Date().toISOString().slice(0, 10);
-    if (inv.lastSyncDate === today) return; // already synced today
-    const timer = window.setTimeout(() => void syncBalance(true), 0);
-    return () => window.clearTimeout(timer);
-  }, [account, syncBalance]);
-
   // Volver con el historial del navegador es instantáneo: restaura la página
   // anterior ya renderizada (router cache) en vez de disparar una navegación
   // nueva que vuelve a pedir el RSC de /cuentas al servidor. Si se entró por
@@ -383,14 +353,11 @@ export default function AccountDetailPage({
                 </Button>
               </>
             )}
-            {account.type === "investment" && (account as import("@/lib/types").InvestmentAccount).syncUrl && (
-              <Button size="sm" variant="ghost" onClick={() => syncBalance()} disabled={syncing}>
-                {syncing ? "Sincronizando…" : "↻ Sincronizar"}
-              </Button>
-            )}
           </div>
         </div>
       </section>
+
+      {account.type === "investment" && account.syncSource && <SyncStatus account={account} />}
 
       {account.type === "investment" && <InvestmentBalanceChart account={account} />}
 
