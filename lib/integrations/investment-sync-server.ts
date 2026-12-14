@@ -57,7 +57,36 @@ async function findTarget(uid: string, input: InvestmentSyncInput) {
 
   const linked = accounts.filter((a) => a.syncSource === input.source && a.active !== false);
   if (linked.length === 1) return linked[0];
-  return linked.length > 1 ? "ambiguous" : null;
+  if (linked.length > 1) return "ambiguous";
+
+  // Primera sincronización: se enlaza la cuenta de la plataforma si ya existe
+  // una con su nombre, y si no, se crea en pesos para que quede lista sola.
+  const label = SYNC_SOURCES[input.source].toLowerCase();
+  const named = accounts.filter(
+    (a) =>
+      a.active !== false &&
+      (a.name.toLowerCase().includes(label) || a.institution.toLowerCase().includes(label)),
+  );
+  if (named.length > 1) return "ambiguous";
+  const account: InvestmentAccount =
+    named[0] ?? {
+      id: uuidv4(),
+      type: "investment",
+      institution: SYNC_SOURCES[input.source],
+      name: SYNC_SOURCES[input.source],
+      currency: "COP",
+      initialBalance: 0,
+      createdAt: new Date().toISOString(),
+      color: "teal",
+      miniLabel: SYNC_SOURCES[input.source].toUpperCase().slice(0, 5),
+      showOnHome: true,
+    };
+  if (named[0]) {
+    await db.collection("accounts").updateOne({ id: account.id, userId: uid }, { $set: { syncSource: input.source } });
+  } else {
+    await db.collection("accounts").insertOne({ ...account, syncSource: input.source, userId: uid });
+  }
+  return { ...account, syncSource: input.source };
 }
 
 /**
@@ -66,7 +95,6 @@ async function findTarget(uid: string, input: InvestmentSyncInput) {
  * ya se sincronizó hoy, se actualiza) un único ajuste por cuenta y por día.
  */
 export async function syncInvestment(uid: string, input: InvestmentSyncInput): Promise<InvestmentSyncResult> {
-  const label = SYNC_SOURCES[input.source];
   const account = await findTarget(uid, input);
   if (account === "ambiguous") {
     return { ok: false, status: 409, message: `Hay varias cuentas que coinciden; indica "account" con el id de la cuenta` };
@@ -75,7 +103,7 @@ export async function syncInvestment(uid: string, input: InvestmentSyncInput): P
     return {
       ok: false,
       status: 404,
-      message: `No hay una cuenta de inversión sincronizada con ${label}. Actívalo en la cuenta, en Editar.`,
+      message: `No existe una cuenta de inversión llamada "${input.account}"`,
     };
   }
 

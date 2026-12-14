@@ -39,7 +39,8 @@ The UI is in Spanish and amounts are handled in Colombian pesos (COP).
   ```
 
   Dollars are converted with the day's TRM; one balance adjustment is kept per
-  account per day, and it stays out of the history.
+  account per day, and it stays out of the history. On the first sync, if no
+  account is linked, the one named "Trii" is linked, or a new COP one is created.
 - **PWA** — Installable on mobile and desktop, with offline-friendly UX and a
   home-screen shortcut for quick transaction entry.
 - **Secure auth** — Email/password accounts with JWT stored in an httpOnly cookie.
