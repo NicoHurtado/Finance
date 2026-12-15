@@ -6,14 +6,19 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   LineChart,
-  Landmark,
+  PiggyBank,
 } from "lucide-react"
 import { startOfMonth } from "date-fns"
 import { useAccountsStore } from "@/lib/store/accounts"
 import { useTransactionsStore } from "@/lib/store/transactions"
 import { useSettingsStore } from "@/lib/store/settings"
 import { useExchangeRateStore } from "@/lib/store/exchange-rate"
-import { portfolioTotals, transactionAmountInBase } from "@/lib/finance/net-worth"
+import {
+  investmentProducts,
+  portfolioTotals,
+  transactionAmountInBase,
+} from "@/lib/finance/net-worth"
+import { investmentKpi } from "./investment-kpis"
 import { formatMoney, formatMoneyLabeled, formatPct } from "@/lib/finance/format"
 import { KpiCard } from "./kpi-card"
 
@@ -23,7 +28,7 @@ export function HomeKpis() {
   const currency = useSettingsStore((s) => s.defaultCurrency)
   const usdToCop = useExchangeRateStore((s) => s.usdToCop)
 
-  const { nw, liquid, inv, debt, debtUsd, nextPayment, pct, expensesMonth, incomeMonth } =
+  const { nw, products, debt, debtUsd, nextPayment, pct, expensesMonth, incomeMonth } =
     useMemo(() => {
       const now = new Date()
       const monthStart = startOfMonth(now)
@@ -47,8 +52,7 @@ export function HomeKpis() {
       ).netWorth
       return {
         nw: current.netWorth,
-        liquid: current.liquidNetWorth,
-        inv: current.investments,
+        products: investmentProducts(accounts, txs, now, usdToCop).map(investmentKpi),
         debt: current.debt,
         debtUsd: current.debtUsd,
         nextPayment: current.nextPayment,
@@ -62,28 +66,7 @@ export function HomeKpis() {
     }, [accounts, txs, usdToCop])
 
   return (
-    <div className="coffee-kpis grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-      <KpiCard
-        label="Patrimonio líquido"
-        value={`${liquid < 0 ? "-" : ""}${formatMoney(liquid, currency)}`}
-        delta={
-          nextPayment > 0
-            ? `Descuenta ${formatMoney(nextPayment, currency)} de tarjetas`
-            : "Sin inversiones de bolsa"
-        }
-        icon={Landmark}
-        valueTone={liquid < 0 ? "down" : "neutral"}
-      />
-      <KpiCard
-        label="Inversiones bolsa"
-        value={formatMoney(inv.cop, currency)}
-        delta={
-          inv.usd > 0
-            ? `$${inv.usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`
-            : undefined
-        }
-        icon={LineChart}
-      />
+    <div className="coffee-kpis grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
       <KpiCard
         label="Patrimonio total"
         value={`${nw < 0 ? "-" : ""}${formatMoney(nw, currency)}`}
@@ -92,6 +75,16 @@ export function HomeKpis() {
         tone={pct >= 0 ? "up" : "down"}
         valueTone={nw < 0 ? "down" : "neutral"}
       />
+      {products.map((p) => (
+        <KpiCard
+          key={p.key}
+          href={p.href}
+          label={p.label}
+          value={p.value}
+          delta={p.detail}
+          icon={p.label.startsWith("Inversiones en bolsa") ? LineChart : PiggyBank}
+        />
+      ))}
       <KpiCard
         label="Ingresos del mes"
         value={`+${formatMoney(incomeMonth, currency)}`}

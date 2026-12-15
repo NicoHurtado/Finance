@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { ArrowDown, ArrowUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +10,7 @@ export function KpiCard({
   icon: Icon,
   tone = "neutral",
   valueTone = "neutral",
+  href,
 }: {
   label: string;
   value: string;
@@ -16,6 +18,8 @@ export function KpiCard({
   icon?: LucideIcon;
   tone?: "up" | "down" | "neutral";
   valueTone?: "up" | "down" | "neutral";
+  /** Si se da, la casilla lleva al detalle (p. ej. la cuenta de inversión). */
+  href?: string;
 }) {
   const valueColor =
     valueTone === "up"
@@ -25,8 +29,15 @@ export function KpiCard({
         : "text-foreground";
   const deltaColor =
     tone === "up" ? "text-positive" : tone === "down" ? "text-destructive" : "text-muted-foreground";
+  const Box = href ? Link : "div";
   return (
-    <div className="coffee-kpi surface rounded-2xl p-4 flex flex-col gap-4">
+    <Box
+      href={href as string}
+      className={cn(
+        "coffee-kpi surface rounded-2xl p-4 flex flex-col gap-4",
+        href && "transition-colors hover:bg-muted/40",
+      )}
+    >
       <div className="flex min-h-9 items-start justify-between gap-2">
         <span className="text-[13px] font-medium tracking-[-0.01em] text-muted-foreground">
           {label}
@@ -43,6 +54,6 @@ export function KpiCard({
           {delta}
         </div>
       )}
-    </div>
+    </Box>
   );
 }

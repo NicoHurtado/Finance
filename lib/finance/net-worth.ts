@@ -222,3 +222,36 @@ export function monthlyChangePct(
   if (previous === 0) return 0
   return ((current - previous) / Math.abs(previous)) * 100
 }
+
+/** Un lugar donde hay plata invertida (bolsa, fiducuenta, CDT…) y su valor. */
+export interface InvestmentProduct {
+  account: Extract<Account, { type: "investment" | "fixed_income" }>
+  /** Saldo en la moneda de la cuenta. */
+  balance: number
+  /** Saldo en pesos (los dólares con la TRM). */
+  valueCop: number
+}
+
+/**
+ * Las inversiones del usuario, una por cuenta: primero las de bolsa, luego las
+ * de renta fija (fiducuentas, CDT), cada grupo en el orden que eligió.
+ */
+export function investmentProducts(
+  accounts: Account[],
+  txs: Transaction[],
+  now: Date = new Date(),
+  usdToCop?: number | null
+): InvestmentProduct[] {
+  const grouped = groupTransactionsByAccount(txs)
+  const rank = (a: Account) => (a.type === "investment" ? 0 : 1)
+  return accounts
+    .filter(
+      (a): a is InvestmentProduct["account"] =>
+        a.active !== false && (a.type === "investment" || a.type === "fixed_income")
+    )
+    .sort((a, b) => rank(a) - rank(b) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((account) => {
+      const balance = computeAccountBalance(account, grouped.get(account.id) ?? [], now)
+      return { account, balance, valueCop: toBaseCurrency(balance, account.currency, usdToCop) }
+    })
+}
