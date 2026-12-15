@@ -59,21 +59,40 @@ npm install
 npm run dev
 ```
 
-Create a `.env.local` file with your MongoDB connection string and JWT secret:
+Create a `.env.local` file:
 
 ```bash
-MONGODB_URI=...
-JWT_SECRET=...
+MONGODB_URI=mongodb+srv://...      # required
+MONGODB_DB=financepro              # optional, defaults to "financepro"
+AUTH_SECRET=...                    # required in production, at least 32 characters
+CRON_SECRET=...                    # protects /api/cron/subscriptions (Vercel Cron sends it)
+ALLOW_REGISTRATION=true            # optional: opens sign-up; leave unset otherwise
 ```
 
 Then open [http://localhost:3000](http://localhost:3000).
 
+## Data model
+
+MongoDB collections, conventions and indexes are documented in
+[`lib/db/models.ts`](lib/db/models.ts). Indexes are created automatically when
+the app starts ([`lib/db/mongodb.ts`](lib/db/mongodb.ts)). Every API write is
+validated with Zod before it reaches the database, so only fields of the model
+are stored.
+
 ## Scripts
 
 ```bash
-npm run dev        # start the dev server
-npm run build      # production build
-npm run start      # run the production build
-npm run lint       # lint
-npm run typecheck  # type-check
+npm run dev              # start the dev server
+npm run build            # production build
+npm run start            # run the production build
+npm run lint             # lint
+npm run typecheck        # type-check
+npm test                 # unit tests
+npm run db:maintenance   # report what the DB maintenance would fix (no changes)
+npm run db:maintenance -- --apply   # apply it (back up first)
+npm run reset-password -- <username>
 ```
+
+`db:maintenance` is idempotent: it removes leftovers of older versions (legacy
+fields and collections, redundant indexes, data of deleted accounts, duplicate
+sync adjustments) and turns the `{ userId, id }` indexes unique.

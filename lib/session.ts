@@ -9,10 +9,3 @@ export async function getSession(): Promise<SessionPayload | null> {
   return verifySession(token);
 }
 
-export async function requireSession(): Promise<SessionPayload> {
-  const session = await getSession();
-  if (!session) {
-    throw Object.assign(new Error("Unauthorized"), { status: 401 });
-  }
-  return session;
-}

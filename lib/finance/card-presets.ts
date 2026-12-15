@@ -6,7 +6,7 @@ export interface CardPreset {
   issuer: string;
   network: CardNetwork;
   institutionHint?: string;
-  /** Bundled artwork sourced from the issuer; see public/cards/SOURCES.md. */
+  /** Bundled artwork sourced from the issuer; see docs/card-images.md. */
   imageUrl?: string;
   /** CSS background (gradients allowed). */
   gradient: string;

@@ -12,6 +12,3 @@ export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-export function useIsDesktop() {
-  return useMediaQuery("(min-width: 768px)");
-}

@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp, Lock, Plus, SlidersHorizontal, X } from "lucide
 import { toast } from "sonner"
 import { useAccountsStore } from "@/lib/store/accounts"
 import { useSettingsStore } from "@/lib/store/settings"
-import { accountWidget as widgetIdFor, resolveWidgets } from "@/lib/finance/home-widgets"
+import { accountWidget, resolveWidgets } from "@/lib/finance/home-widgets"
 import type { AccountType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import {
@@ -44,7 +44,7 @@ export function HomeWidgetsEditor({ className }: { className?: string }) {
   const shown = new Set(ids)
   const available = TYPE_ORDER.map((type) => ({
     type,
-    items: accounts.filter((a) => a.type === type && !shown.has(widgetIdFor(a.id))),
+    items: accounts.filter((a) => a.type === type && !shown.has(accountWidget(a.id))),
   })).filter((g) => g.items.length > 0)
 
   async function save(next: string[]) {
@@ -147,7 +147,7 @@ export function HomeWidgetsEditor({ className }: { className?: string }) {
                     key={a.id}
                     type="button"
                     disabled={saving}
-                    onClick={() => void save([...ids, widgetIdFor(a.id)])}
+                    onClick={() => void save([...ids, accountWidget(a.id)])}
                     className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-muted/50 disabled:opacity-50"
                   >
                     <Plus className="size-4 shrink-0 text-muted-foreground" />

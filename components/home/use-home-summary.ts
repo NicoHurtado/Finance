@@ -44,7 +44,7 @@ export interface SummaryWidget {
 const signedCop = (n: number) => `${n < 0 ? "-" : ""}${formatMoney(n, "COP")}`
 
 /** La casilla de una cuenta, según su tipo. */
-export function accountWidget(
+function accountSummary(
   account: Account,
   txs: Transaction[],
   usdToCop: number | null
@@ -183,7 +183,7 @@ export function useHomeSummary() {
       if (accountId) {
         const account = byId.get(accountId)
         if (!account) continue
-        widgets.push({ id, fixed: false, ...accountWidget(account, grouped.get(account.id) ?? [], usdToCop) })
+        widgets.push({ id, fixed: false, ...accountSummary(account, grouped.get(account.id) ?? [], usdToCop) })
       } else if (isFixedWidget(id)) {
         widgets.push({ id, fixed: true, ...fixed[id] })
       }

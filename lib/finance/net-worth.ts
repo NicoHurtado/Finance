@@ -25,21 +25,6 @@ export function groupTransactionsByAccount(
   return grouped
 }
 
-/** Calculate every balance with a single pass to partition transactions. */
-export function computeAccountBalances(
-  accounts: Account[],
-  txs: Transaction[],
-  now: Date = new Date()
-): Map<string, number> {
-  const grouped = groupTransactionsByAccount(txs)
-  return new Map(
-    accounts.map((account) => [
-      account.id,
-      computeAccountBalance(account, grouped.get(account.id) ?? [], now),
-    ])
-  )
-}
-
 /** Monedas en las que una cuenta puede tener saldo. Las tarjetas de crédito
  *  llevan deuda en pesos y en dólares por separado; el resto, solo la suya. */
 export function accountCurrencies(account: Account): Currency[] {
@@ -185,27 +170,6 @@ export function portfolioTotals(
     debtUsd,
     nextPayment,
   }
-}
-
-/** Patrimonio sin las inversiones de bolsa (plata que sí se puede tocar),
- *  descontando solo el próximo pago de las tarjetas. */
-export function liquidNetWorth(
-  accounts: Account[],
-  txs: Transaction[],
-  now: Date = new Date(),
-  usdToCop?: number | null
-): number {
-  return portfolioTotals(accounts, txs, now, usdToCop).liquidNetWorth
-}
-
-/** Total en cuentas de inversión: en COP (vía TRM) y el subtotal en USD. */
-export function investmentsTotal(
-  accounts: Account[],
-  txs: Transaction[],
-  now: Date = new Date(),
-  usdToCop?: number | null
-): { cop: number; usd: number } {
-  return portfolioTotals(accounts, txs, now, usdToCop).investments
 }
 
 /** % cambio vs hace 30 días aprox. */
