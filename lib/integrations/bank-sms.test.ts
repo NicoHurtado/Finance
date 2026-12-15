@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 import type { Account } from "@/lib/types"
-import { findSavingsAccount, guessCategory, parseAmount, parseBankSms, resolveAccountByLast4, smsFingerprint } from "./bank-sms"
+import {
+  findSavingsAccount,
+  guessCategory,
+  parseAmount,
+  parseBankSms,
+  resolveAccountByLast4,
+  resolveAccountByPayee,
+  smsFingerprint,
+} from "./bank-sms"
 
 const NOW = new Date("2026-11-05T15:00:00Z")
 
@@ -207,5 +215,57 @@ describe("resolveAccountByLast4", () => {
 
   it("returns null when nothing matches", () => {
     expect(resolveAccountByLast4("0560", [credit, savings], {})).toBeNull()
+  })
+})
+
+describe("PSE payments and USD card purchases", () => {
+  it("reads a PSE payment from 'tu producto 0560' (no asterisk)", () => {
+    const sms = parseBankSms(
+      "Bancolombia: Pagaste $5,000,000.00 a Acciones y Valores S A desde tu producto 0560 el 15/12/2026 08:20:39. ¿Dudas? Llamanos al 6045109095. Estamos cerca",
+      NOW,
+    )
+    expect(sms).toMatchObject({
+      kind: "transfer",
+      amount: 5000000,
+      currency: "COP",
+      accountLast4: "0560",
+      merchant: "Acciones y Valores S A",
+      occurredAt: "2026-12-15T13:20:00.000Z",
+    })
+  })
+
+  it("reads a USD purchase tied to a credit card", () => {
+    const sms = parseBankSms(
+      "Bancolombia: Compraste USD20,00 en ANTHROPIC* CLAUDE SU, el 27/11/2026 a las 17:59. Esta compra esta asociada a T.Cred *5364. Si tienes dudas, encuentranos aqui: 018000931987. Siempre contigo.",
+      NOW,
+    )
+    expect(sms).toMatchObject({
+      kind: "expense",
+      amount: 20,
+      currency: "USD",
+      accountLast4: "5364",
+      merchant: "ANTHROPIC* CLAUDE SU",
+      occurredAt: "2026-11-27T22:59:00.000Z",
+    })
+  })
+
+  const trii = {
+    id: "trii",
+    type: "investment",
+    institution: "Trii",
+    name: "Trii",
+    currency: "COP",
+    initialBalance: 0,
+    createdAt: "2026-01-01",
+  } as Account
+
+  it("maps Acciones y Valores to the Trii account", () => {
+    expect(resolveAccountByPayee("Acciones y Valores S A", [trii])?.id).toBe("trii")
+    expect(resolveAccountByPayee("Acciones & Valores", [{ ...trii, name: "Mi portafolio", syncSource: "trii" } as Account])?.id).toBe("trii")
+  })
+
+  it("ignores other payees or a missing Trii account", () => {
+    expect(resolveAccountByPayee("EPM", [trii])).toBeNull()
+    expect(resolveAccountByPayee("Acciones y Valores S A", [])).toBeNull()
   })
 })

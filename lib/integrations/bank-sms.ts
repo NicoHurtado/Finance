@@ -87,11 +87,11 @@ export function smsFingerprint(text: string): string {
 const COLOMBIA_OFFSET_HOURS = 5
 
 function parseDate(text: string): string | null {
-  // "2026/11/06 07:31:05" (year first) or "30/10/2026 a las 18:58" / "02/11/26 a las 07:51".
+  // "2026/11/06 07:31:05" (year first), "30/10/2026 a las 18:58", "02/11/26 a las 07:51" or "15/12/2026 08:20:39".
   const iso = text.match(/\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/)
   const m = iso
     ? [iso[0], iso[3], iso[2], iso[1], iso[4], iso[5]]
-    : text.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s*,?\s*a\s+las\s+(\d{1,2}):(\d{2}))?/i)
+    : text.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s*,?\s*(?:a\s+las\s+)?(\d{1,2}):(\d{2}))?/i)
   if (!m) return null
   const day = Number(m[1])
   const month = Number(m[2])
@@ -140,9 +140,11 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
 
   // Every "*1234" (or longer account number) mentioned in the SMS.
   const refs = [...text.matchAll(/\*\s?(\d{4,})/g)].map((m) => last4(m[1]))
-  // The user's own product: "con tu T.Cred *8761", "desde tu cuenta *0560", "en tu cuenta *0560"…
+  // The user's own product: "con tu T.Cred *8761", "desde tu cuenta *0560",
+  // "desde tu producto 0560" (PSE payments write the number without "*")…
   const ownMatch =
-    text.match(/\btu\s+(?:T\.?\s?(?:Cred|Deb)\w*\.?|tarjeta(?:\s+\w+)?|cuenta(?:\s+\w+)?|producto)\s*\*\s?(\d{4,})/i) ??
+    text.match(/\btu\s+(?:T\.?\s?(?:Cred|Deb)\w*\.?|tarjeta(?:\s+\w+)?|cuenta(?:\s+\w+)?)\s*\*\s?(\d{4,})/i) ??
+    text.match(/\btu\s+producto\s*\*?\s?(\d{4,})\b/i) ??
     text.match(/\*\s?(\d{4,})/)
   const accountLast4 = ownMatch ? last4(ownMatch[1]) : null
   // Any other "*1234" is where the money went ("a la cuenta *10332495421").
@@ -161,7 +163,11 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
 
   // Compraste $X en MERCHANT con tu T.Cred *1234
   if (/\bcompraste\b/.test(lower)) {
-    const merchant = clean(text.match(new RegExp(`compraste\\s+${MONEY}\\s+en\\s+(.+?)\\s+con\\s+tu\\b`, "i"))?.[1])
+    // "… en MERCHANT con tu T.Cred *1234" or, for some card purchases,
+    // "… en MERCHANT, el 27/11/2026 a las 17:59. Esta compra esta asociada a T.Cred *5364".
+    const merchant = clean(
+      text.match(new RegExp(`compraste\\s+${MONEY}\\s+en\\s+(.+?)(?:\\s+con\\s+tu\\b|,?\\s+el\\s+\\d{1,4}[/-])`, "i"))?.[1],
+    )
     return { ...base, kind: "expense", description: merchant ? title(merchant) : "Compra", merchant }
   }
 
@@ -274,6 +280,29 @@ export function guessCategory(merchant: string | undefined, available?: string[]
     if (hit) return category
   }
   return fallback
+}
+
+/**
+ * Payees that are really one of the user's own platforms: Bancolombia names
+ * the company behind it ("Pagaste $X a Acciones y Valores S A desde tu
+ * producto 0560" is a PSE top-up of Trii), so the payment is a transfer to
+ * that account rather than an expense.
+ */
+const PAYEE_PLATFORMS: Array<{ platform: string; payees: string[] }> = [
+  { platform: "trii", payees: ["acciones y valores", "acciones & valores", "acciones valores", "trii"] },
+]
+
+/** The user's account a payee stands for (e.g. "Acciones y Valores S A" → Trii), or null. */
+export function resolveAccountByPayee(payee: string | undefined, accounts: Account[]): Account | null {
+  if (!payee) return null
+  const key = normalizeKey(payee)
+  const entry = PAYEE_PLATFORMS.find((p) => p.payees.some((name) => key.includes(name)))
+  if (!entry) return null
+  const active = accounts.filter((a) => a.active !== false && a.type === "investment")
+  const linked = active.filter((a) => a.type === "investment" && a.syncSource === entry.platform)
+  if (linked.length === 1) return linked[0]
+  const named = active.filter((a) => normalizeKey(`${a.name} ${a.institution}`).includes(entry.platform))
+  return named.length === 1 ? named[0] : null
 }
 
 /** Key used in the product mapping for SMS that only say "cuenta AHORROS". */

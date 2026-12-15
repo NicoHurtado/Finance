@@ -7,7 +7,15 @@ import { formatMoneyLabeled } from "@/lib/finance/format";
 import { parseTransaction } from "@/lib/finance/transaction-validation";
 import { transferDirectionFor } from "@/lib/finance/transactions";
 import type { Account, Transaction } from "@/lib/types";
-import { SAVINGS_KEY, findSavingsAccount, guessCategory, parseBankSms, resolveAccountByLast4, smsFingerprint } from "./bank-sms";
+import {
+  SAVINGS_KEY,
+  findSavingsAccount,
+  guessCategory,
+  parseBankSms,
+  resolveAccountByLast4,
+  resolveAccountByPayee,
+  smsFingerprint,
+} from "./bank-sms";
 
 /** An SMS the app could not turn into a movement, kept for the user to review. */
 export interface PendingSms {
@@ -183,8 +191,13 @@ export async function ingestSms(uid: string, text: string): Promise<IngestResult
   const occurredAt = sms.occurredAt;
   let transactions: Transaction[];
 
+  // The destination is either a "*1234" in the SMS or a payee that stands for
+  // one of the user's platforms ("Acciones y Valores S A" → Trii).
   const destination =
-    sms.kind === "transfer" ? resolveAccountByLast4(sms.counterpartLast4, accounts, accountMap) : null;
+    sms.kind === "transfer"
+      ? resolveAccountByLast4(sms.counterpartLast4, accounts, accountMap) ??
+        resolveAccountByPayee(sms.merchant, accounts)
+      : null;
   // Money leaving a savings product (Fiducuenta, CDT, inversión) to one of the
   // user's accounts becomes a transfer below; to an account they don't have
   // registered (e.g. paying someone), it is recorded as money that left it.
