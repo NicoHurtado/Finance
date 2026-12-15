@@ -9,11 +9,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,mjs}\"",
     "typecheck": "tsc --noEmit",
-    "db:cleanup": "node scripts/db-cleanup.mjs",
-    "db:cleanup:dry": "node scripts/db-cleanup.mjs --dry",
-    "reset-password": "node scripts/reset-password.mjs"
+    "reset-password": "node scripts/reset-password.mjs",
+    "db:maintenance": "node scripts/db-maintenance.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -40,11 +39,9 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/uuid": "^10.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.3",
     "prettier": "^3.8.3",

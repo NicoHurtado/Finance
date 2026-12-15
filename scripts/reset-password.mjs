@@ -3,21 +3,8 @@
 // It will prompt for the new password (input hidden) — never pass it as a
 // CLI argument or paste it anywhere else, since that would leak it into
 // shell history / logs.
-import { MongoClient } from "mongodb";
 import bcrypt from "bcryptjs";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
-const envPath = resolve(process.cwd(), ".env.local");
-const env = Object.fromEntries(
-  readFileSync(envPath, "utf8")
-    .split("\n")
-    .filter((l) => l && !l.startsWith("#"))
-    .map((l) => {
-      const i = l.indexOf("=");
-      return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
-    }),
-);
+import { connect } from "./lib/env.mjs";
 
 const username = process.argv[2]?.trim().toLowerCase();
 if (!username) {
@@ -64,9 +51,7 @@ if (confirm !== password) {
   process.exit(1);
 }
 
-const client = new MongoClient(env.MONGODB_URI);
-await client.connect();
-const db = client.db(env.MONGODB_DB || "financepro");
+const { client, db } = await connect();
 const users = db.collection("users");
 
 const user = await users.findOne({ username });
