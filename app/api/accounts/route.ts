@@ -22,8 +22,8 @@ export async function POST(req: Request) {
 
   const raw = (await req.json()) as Partial<Account> & Record<string, unknown>;
   // Los datos de sincronización los escribe solo la integración.
-  const { syncUrl: _u, syncToken: _t, lastSyncDate: _d, lastSyncAt: _a, lastSyncBreakdown: _b, ...body } = raw;
-  void _u; void _t; void _d; void _a; void _b;
+  const { syncUrl: _u, syncToken: _t, lastSyncDate: _d, lastSyncAt: _a, lastSyncBreakdown: _b, lastSyncHoldings: _h, ...body } = raw;
+  void _u; void _t; void _d; void _a; void _b; void _h;
   // Respect client-supplied id/createdAt (optimistic UI) so client and DB agree.
   // userId always comes from the session — never trust the client for ownership.
   const doc = {

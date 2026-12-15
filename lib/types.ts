@@ -42,6 +42,31 @@ export interface InvestmentAccount extends BaseAccount {
   lastSyncAt?: string;
   /** Desglose de la última sincronización, en la moneda de cada parte. */
   lastSyncBreakdown?: { cop: number; usd: number; usdToCop?: number };
+  /** Efectivo y posiciones de la última sincronización (si la plataforma los
+   *  manda): lo que se ve en la pestaña de la cuenta, por moneda. */
+  lastSyncHoldings?: InvestmentHoldings;
+}
+
+/** Una posición de la cartera (acción, ETF o fondo) en su propia moneda. */
+export interface InvestmentPosition {
+  symbol: string;
+  name?: string;
+  /** "co": bolsa colombiana, "us": bolsa de EE. UU., "fund": fondo. */
+  market: "co" | "us" | "fund";
+  currency: Currency;
+  quantity?: number;
+  price?: number;
+  marketValue: number;
+  /** Lo que costó la posición (costo promedio × cantidad). */
+  costBasis?: number;
+  /** Ganancia o pérdida no realizada, en la moneda de la posición. */
+  unrealizedPnl?: number;
+}
+
+export interface InvestmentHoldings {
+  /** Efectivo disponible por moneda. */
+  cash: { cop: number; usd: number };
+  positions: InvestmentPosition[];
 }
 export interface CreditAccount extends BaseAccount {
   type: "credit";

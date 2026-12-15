@@ -16,7 +16,10 @@ export const dynamic = "force-dynamic";
  *   { "source": "trii", "cop": 1500000, "usd": 120.5 }
  *
  * `cop` y `usd` son el valor de la cartera en cada moneda; los dólares se
- * pasan a la moneda de la cuenta con la TRM del día.
+ * pasan a la moneda de la cuenta con la TRM del día. Opcionalmente, `cash`
+ * ({ cop, usd }) y `positions` ([{ symbol, market: "co"|"us"|"fund",
+ * currency, quantity?, price?, marketValue, costBasis?, unrealizedPnl? }])
+ * traen el detalle que se lista en la pestaña de la cuenta.
  */
 function reply(ok: boolean, message: string, status = 200, extra: Record<string, unknown> = {}) {
   return NextResponse.json({ ok, message, ...extra }, { status });

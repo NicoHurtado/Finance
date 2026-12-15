@@ -3,10 +3,23 @@ import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import { getDb } from "@/lib/db/mongodb";
 import { getUsdToCop } from "@/lib/finance/trm-server";
-import { SYNC_SOURCES, combineBalance, syncDescription, type SyncSource } from "@/lib/finance/sync";
-import type { InvestmentAccount } from "@/lib/types";
+import { SYNC_SOURCES, combineBalance, holdingsTotals, syncDescription, type SyncSource } from "@/lib/finance/sync";
+import type { InvestmentAccount, InvestmentHoldings } from "@/lib/types";
 
 const amount = z.number().finite().min(0).max(1e13);
+const signed = z.number().finite().min(-1e13).max(1e13);
+
+const positionSchema = z.object({
+  symbol: z.string().trim().min(1).max(40),
+  name: z.string().trim().max(120).optional(),
+  market: z.enum(["co", "us", "fund"]),
+  currency: z.enum(["COP", "USD"]),
+  quantity: amount.optional(),
+  price: amount.optional(),
+  marketValue: amount,
+  costBasis: amount.optional(),
+  unrealizedPnl: signed.optional(),
+});
 
 /**
  * Lo que manda la integración: el valor de la cartera separado por moneda
@@ -21,9 +34,12 @@ export const investmentSyncSchema = z
     cop: amount.optional(),
     usd: amount.optional(),
     balance: amount.optional(),
+    /** Efectivo por moneda y posiciones: se guardan para listarlos en la cuenta. */
+    cash: z.object({ cop: amount.default(0), usd: amount.default(0) }).optional(),
+    positions: z.array(positionSchema).max(300).optional(),
   })
-  .refine((b) => b.cop != null || b.usd != null || b.balance != null, {
-    message: "Envía cop, usd o balance",
+  .refine((b) => b.cop != null || b.usd != null || b.balance != null || b.cash != null || b.positions != null, {
+    message: "Envía cop, usd, balance o cash/positions",
   });
 export type InvestmentSyncInput = z.infer<typeof investmentSyncSchema>;
 
@@ -107,8 +123,14 @@ export async function syncInvestment(uid: string, input: InvestmentSyncInput): P
     };
   }
 
-  const cop = input.cop ?? 0;
-  const usd = input.usd ?? 0;
+  const holdings: InvestmentHoldings | null =
+    input.cash || input.positions
+      ? { cash: input.cash ?? { cop: 0, usd: 0 }, positions: input.positions ?? [] }
+      : null;
+  // Si solo llega el detalle, el valor por moneda sale de sumarlo.
+  const fromHoldings = holdings ? holdingsTotals(holdings) : null;
+  const cop = input.cop ?? fromHoldings?.cop ?? 0;
+  const usd = input.usd ?? fromHoldings?.usd ?? 0;
   let rate: number | undefined;
   let balance: number;
   if (input.balance != null) {
@@ -153,7 +175,10 @@ export async function syncInvestment(uid: string, input: InvestmentSyncInput): P
           input.balance != null
             ? { cop: account.currency === "COP" ? balance : 0, usd: account.currency === "USD" ? balance : 0 }
             : { cop, usd, ...(rate ? { usdToCop: rate } : {}) },
+        // Sin detalle en esta sincronización no se deja uno viejo que ya no cuadra.
+        ...(holdings ? { lastSyncHoldings: holdings } : {}),
       },
+      ...(holdings ? {} : { $unset: { lastSyncHoldings: "" } }),
     },
   );
 

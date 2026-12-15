@@ -27,7 +27,7 @@ export async function PATCH(
 
   // Los datos de sincronización los escribe solo la integración; los viejos
   // campos de IBKR (syncUrl/syncToken) sí se pueden borrar (null) pero no fijar.
-  for (const k of ["lastSyncDate", "lastSyncAt", "lastSyncBreakdown", "syncUrl", "syncToken"]) {
+  for (const k of ["lastSyncDate", "lastSyncAt", "lastSyncBreakdown", "lastSyncHoldings", "syncUrl", "syncToken"]) {
     if (rest[k] !== null) delete rest[k];
   }
 

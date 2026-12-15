@@ -32,6 +32,8 @@ import { AccountActivity } from "@/components/accounts/account-activity";
 import { AdjustBalanceDialog } from "@/components/accounts/adjust-balance-dialog";
 import { InvestmentBalanceChart } from "@/components/accounts/investment-balance-chart";
 import { SyncStatus } from "@/components/accounts/sync-status";
+import { InvestmentHoldings } from "@/components/accounts/investment-holdings";
+import { splitHoldings } from "@/lib/finance/sync";
 import { InstallmentPurchases } from "@/components/accounts/installment-purchases";
 import { creditPaymentSummary } from "@/lib/finance/installments";
 import type { CreditDebts } from "@/lib/finance/credit";
@@ -109,6 +111,19 @@ export default function AccountDetailPage({
         })
       : null;
 
+  // Una inversión sincronizada (Trii) tiene plata en pesos y en dólares: se
+  // muestran por separado y el valor total las suma en la moneda de la cuenta.
+  const synced =
+    account.type === "investment" && account.syncSource && account.lastSyncBreakdown
+      ? account
+      : null;
+  const syncRate = synced?.lastSyncBreakdown?.usdToCop ?? usdToCop ?? null;
+  const sides = synced?.lastSyncHoldings ? splitHoldings(synced.lastSyncHoldings) : null;
+  const totalPnlCop =
+    sides && (sides.COP.hasPnl || sides.USD.hasPnl)
+      ? sides.COP.pnl + (syncRate ? sides.USD.pnl * syncRate : 0)
+      : null;
+
   const art = resolveCardArt(account);
   const isCard = account.type === "debit" || account.type === "credit";
   const accent = getColorDef(account.color as AccountColor | undefined).base;
@@ -117,7 +132,9 @@ export default function AccountDetailPage({
     account.type === "credit"
       ? "Deuda actual"
       : account.type === "investment"
-        ? "Valor actual"
+        ? synced
+          ? "Valor total"
+          : "Valor actual"
         : "Saldo";
   const subtitle =
     isCard
@@ -184,6 +201,26 @@ export default function AccountDetailPage({
                 ? { label: "Días restantes", value: String(daysToMaturity(account)) }
                 : { label: "Vencimiento", value: "Sin fecha" },
             ]
+          : synced && sides
+            ? [
+                { label: "Invertido en pesos", value: formatMoneyLabeled(sides.COP.invested, "COP") },
+                { label: "Invertido en dólares", value: formatMoneyLabeled(sides.USD.invested, "USD") },
+                totalPnlCop != null
+                  ? {
+                      label: "Ganancia / pérdida",
+                      value: `${totalPnlCop >= 0.5 ? "+" : totalPnlCop <= -0.5 ? "-" : ""}${formatMoney(Math.abs(totalPnlCop), "COP")}`,
+                      tone: totalPnlCop >= 0.5 ? "up" : totalPnlCop <= -0.5 ? "down" : undefined,
+                    }
+                  : { label: "Entidad", value: account.institution },
+                { label: "TRM", value: syncRate ? formatMoney(syncRate, "COP") : "—" },
+              ]
+          : synced
+            ? [
+                { label: "En pesos", value: formatMoneyLabeled(synced.lastSyncBreakdown!.cop, "COP") },
+                { label: "En dólares", value: formatMoneyLabeled(synced.lastSyncBreakdown!.usd, "USD") },
+                { label: "TRM", value: syncRate ? formatMoney(syncRate, "COP") : "—" },
+                { label: "Entidad", value: account.institution },
+              ]
           : [
               { label: "Valor en COP", value: copValue ?? "—" },
               { label: "Balance inicial", value: formatAccountBalance(account.type, account.initialBalance, account.currency) },
@@ -300,6 +337,13 @@ export default function AccountDetailPage({
                 </span>
               </div>
             )}
+            {synced && (
+              <SyncedSplit
+                cop={synced.lastSyncBreakdown!.cop}
+                usd={synced.lastSyncBreakdown!.usd}
+                usdToCop={syncRate}
+              />
+            )}
             {isInvestmentUsd && copValue && (
               <div className="mt-1.5 text-xs text-muted-foreground tabular-nums">{copValue} COP</div>
             )}
@@ -359,6 +403,8 @@ export default function AccountDetailPage({
 
       {account.type === "investment" && account.syncSource && <SyncStatus account={account} />}
 
+      {account.type === "investment" && <InvestmentHoldings account={account} />}
+
       {account.type === "investment" && <InvestmentBalanceChart account={account} />}
 
       {payments.map(({ currency, summary }) =>
@@ -405,6 +451,31 @@ export default function AccountDetailPage({
           sourceBalance={balance}
         />
       )}
+    </div>
+  );
+}
+
+/** Lo que hay en pesos y lo que hay en dólares, cada uno en su moneda. */
+function SyncedSplit({ cop, usd, usdToCop }: { cop: number; usd: number; usdToCop: number | null }) {
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-4">
+      <div className="min-w-0">
+        <div className="text-[12px] font-medium text-muted-foreground">En pesos</div>
+        <div className="mt-1 truncate text-lg md:text-xl font-semibold tabular-nums">
+          {formatMoneyLabeled(cop, "COP")}
+        </div>
+      </div>
+      <div className="min-w-0">
+        <div className="text-[12px] font-medium text-muted-foreground">En dólares</div>
+        <div className="mt-1 truncate text-lg md:text-xl font-semibold tabular-nums">
+          {formatMoneyLabeled(usd, "USD")}
+        </div>
+        {usdToCop ? (
+          <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+            ≈ {formatMoneyLabeled(usd * usdToCop, "COP")} COP
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
