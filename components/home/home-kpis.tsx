@@ -31,7 +31,7 @@ export function HomeKpis() {
         <h2 className="coffee-label">Resumen</h2>
         <HomeWidgetsEditor />
       </div>
-      <div className="coffee-kpis coffee-kpi-strip grid grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
+      <div className="coffee-kpis coffee-kpi-strip grid grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
         <KpiCard
           label="Patrimonio total"
           value={`${netWorth < 0 ? "-" : ""}${formatMoney(netWorth, "COP")}`}

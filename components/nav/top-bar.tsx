@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 import { Home, ListOrdered, Wallet, Target, BarChart3, LayoutGrid, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { TrmChip } from "./trm-chip";
+import { useSettingsStore } from "@/lib/store/settings";
 
 const SECTIONS: { prefix: string; label: string; icon: LucideIcon }[] = [
   { prefix: "/historial", label: "Movimientos", icon: ListOrdered },
@@ -16,7 +17,7 @@ const SECTIONS: { prefix: string; label: string; icon: LucideIcon }[] = [
 function resolveSection(pathname: string) {
   return (
     SECTIONS.find((s) => (s.prefix === "/" ? pathname === "/" : pathname.startsWith(s.prefix))) ??
-    { label: "Coffee", icon: LayoutGrid }
+    { label: "Inicio", icon: LayoutGrid }
   );
 }
 
@@ -30,13 +31,18 @@ export function TopBar() {
   const pathname = usePathname();
   const section = resolveSection(pathname);
   const Icon = section.icon;
+  const userName = useSettingsStore((s) => s.userName);
 
   return (
     <div className="hidden md:flex sticky top-0 z-30 h-12 items-center justify-between gap-4 border-b bg-background/95 px-6 backdrop-blur-md lg:px-8">
       <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
         <Icon className="size-3.5" />
-        <span>Coffee</span>
-        <span aria-hidden="true">›</span>
+        {userName.trim() && (
+          <>
+            <span className="max-w-[16ch] truncate">{userName.trim()}</span>
+            <span aria-hidden="true">›</span>
+          </>
+        )}
         <span className="font-medium text-foreground">{section.label}</span>
       </div>
       <div className="flex items-center gap-2">

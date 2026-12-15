@@ -63,11 +63,10 @@ export function Sidebar() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r bg-sidebar px-2.5 py-3.5 md:flex">
-      <Link href="/" className="flex items-center gap-2.5 px-1.5 pb-2">
-        <span className="flex size-6 items-center justify-center rounded-[5px] bg-positive text-[13px] font-bold text-positive-foreground">
-          C
+      <Link href="/" className="flex h-7 items-center gap-2.5 px-1.5 pb-2">
+        <span className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.02em]">
+          {userName.trim() || "Mis finanzas"}
         </span>
-        <span className="text-[15px] font-semibold tracking-[-0.02em]">Coffee</span>
         <span className="ml-auto rounded-[3px] border px-1.5 py-px font-mono text-[10px] text-muted-foreground">
           COP
         </span>

@@ -4,7 +4,7 @@ import { NetWorthChartLazy } from "@/components/home/net-worth-chart-lazy";
 import { ExpensesBreakdown } from "@/components/home/expenses-breakdown";
 import { AccountsSlider } from "@/components/accounts/accounts-slider";
 import { ProductList } from "@/components/accounts/product-row";
-import { AccountsGrid } from "@/components/accounts/accounts-grid";
+import { AccountsStrip } from "@/components/accounts/accounts-strip";
 import { RecentActivity } from "@/components/home/recent-activity";
 import { AddTransactionButton } from "@/components/nav/add-transaction-button";
 import { HomeKpis, HomeWidgetsGrid } from "@/components/home/home-kpis";
@@ -46,6 +46,8 @@ export default function HomePage() {
 
         <HomeKpis />
 
+        <AccountsStrip actions={<HomeAccountsPicker />} />
+
         <div className="grid grid-cols-12 gap-6">
           <div className="col-span-12 xl:col-span-8 flex flex-col gap-6">
             <NetWorthChartLazy />
@@ -57,14 +59,6 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-
-        <section className="space-y-3">
-          <div className="flex items-center justify-between pb-2">
-            <h2 className="coffee-label">Mis cuentas</h2>
-            <HomeAccountsPicker />
-          </div>
-          <AccountsGrid homeOnly />
-        </section>
       </div>
     </>
   );
