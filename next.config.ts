@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
   // re-pedía el RSC al servidor y se sentía lento. Con esto, navegar entre
   // páginas ya vistas es instantáneo durante la ventana indicada.
   experimental: {
+    // La caché de Turbopack entre builds (que Vercel guarda y restaura) dejaba
+    // el CSS global viejo en producción aunque globals.css hubiera cambiado:
+    // el sitio seguía con el tema anterior. Sin ella, cada build compila el
+    // CSS desde cero.
+    turbopackFileSystemCacheForBuild: false,
     staleTimes: {
       dynamic: 180, // segundos que se reutiliza una página dinámica sin refetch
       static: 300,
