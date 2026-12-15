@@ -2,6 +2,9 @@ import "server-only";
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import { getDb } from "@/lib/db/mongodb";
+import type { Owned, TransactionDoc } from "@/lib/db/models";
+import { OWNED_PROJECTION } from "@/lib/db/queries";
+import { bogotaDay } from "@/lib/finance/bogota";
 import { getUsdToCop } from "@/lib/finance/trm-server";
 import { SYNC_SOURCES, combineBalance, holdingsTotals, syncDescription, type SyncSource } from "@/lib/finance/sync";
 import type { InvestmentAccount, InvestmentHoldings } from "@/lib/types";
@@ -57,8 +60,8 @@ export type InvestmentSyncResult =
 async function findTarget(uid: string, input: InvestmentSyncInput) {
   const db = await getDb();
   const accounts = await db
-    .collection<InvestmentAccount & { userId: string }>("accounts")
-    .find({ userId: uid, type: "investment" }, { projection: { _id: 0, userId: 0, syncToken: 0 } })
+    .collection<Owned<InvestmentAccount>>("accounts")
+    .find({ userId: uid, type: "investment" }, { projection: OWNED_PROJECTION })
     .toArray();
 
   if (input.account) {
@@ -147,15 +150,15 @@ export async function syncInvestment(uid: string, input: InvestmentSyncInput): P
 
   const db = await getDb();
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
-  const nextDay = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10);
-  await db.collection("transactions").updateOne(
+  // "Hoy" en Colombia: una sincronización a las 8 p. m. sigue siendo del día.
+  const today = bogotaDay(now);
+  await db.collection<TransactionDoc>("transactions").updateOne(
     {
       userId: uid,
       accountId: account.id,
       kind: "adjustment",
       description: syncDescription(input.source),
-      occurredAt: { $gte: `${today}T00:00:00.000Z`, $lt: `${nextDay}T00:00:00.000Z` },
+      occurredAt: { $gte: today.startIso, $lt: today.endIso },
     },
     {
       $set: { amount: balance, occurredAt: now.toISOString() },
@@ -169,7 +172,7 @@ export async function syncInvestment(uid: string, input: InvestmentSyncInput): P
     {
       $set: {
         syncSource: input.source,
-        lastSyncDate: today,
+        lastSyncDate: today.date,
         lastSyncAt: now.toISOString(),
         lastSyncBreakdown:
           input.balance != null

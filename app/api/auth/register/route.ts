@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { v4 as uuid } from "uuid";
 import { getDb } from "@/lib/db/mongodb";
+import type { UserDoc } from "@/lib/db/models";
 import { hashPassword } from "@/lib/auth";
 import { COOKIE_NAME, signSession } from "@/lib/session-token";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
@@ -11,14 +12,6 @@ export const dynamic = "force-dynamic";
 // (e.g. temporarily, to create the owner account), then unset it again.
 function registrationOpen(): boolean {
   return process.env.ALLOW_REGISTRATION === "true";
-}
-
-interface UserDoc {
-  id: string;
-  username: string;
-  name: string;
-  passwordHash: string;
-  createdAt: string;
 }
 
 export async function POST(req: Request) {
@@ -62,22 +55,28 @@ export async function POST(req: Request) {
   }
 
   const db = await getDb();
+  // El índice único de username (lib/db/mongodb.ts) es la garantía final.
   const users = db.collection<UserDoc>("users");
-  await users.createIndex({ username: 1 }, { unique: true });
-
   const existing = await users.findOne({ username });
   if (existing) {
     return NextResponse.json({ error: "Ese usuario ya existe" }, { status: 409 });
   }
 
-  const user: UserDoc = {
+  const user: UserDoc & { name: string } = {
     id: uuid(),
     username,
     name,
     passwordHash: await hashPassword(password),
     createdAt: new Date().toISOString(),
   };
-  await users.insertOne(user);
+  try {
+    await users.insertOne({ ...user });
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) {
+      return NextResponse.json({ error: "Ese usuario ya existe" }, { status: 409 });
+    }
+    throw error;
+  }
 
   const { token, maxAge } = await signSession(
     { uid: user.id, username: user.username, name: user.name },

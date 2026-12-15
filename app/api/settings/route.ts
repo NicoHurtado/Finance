@@ -1,28 +1,22 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getDb } from "@/lib/db/mongodb";
+import type { UserDoc } from "@/lib/db/models";
 import { getSettingsForUser } from "@/lib/db/queries";
-import type { Currency } from "@/lib/types";
 import { requireUid } from "@/lib/api-auth";
 import { isWidgetId } from "@/lib/finance/home-widgets";
 
 export const dynamic = "force-dynamic";
 
-interface Preferences {
-  defaultCurrency: Currency;
-  lastUsedAccountId?: string;
-  homeWidgets?: string[];
-}
-
-interface UserDoc {
-  id: string;
-  username: string;
-  name?: string;
-  preferences?: Preferences;
-}
-
-const DEFAULTS: Preferences = {
-  defaultCurrency: "COP",
-};
+const patchSchema = z.object({
+  defaultCurrency: z.enum(["COP", "USD"]).optional(),
+  lastUsedAccountId: z.string().min(1).max(100).optional(),
+  homeWidgets: z
+    .array(z.string().refine(isWidgetId, "Casilla inválida"))
+    .max(100)
+    .transform((list) => [...new Set(list)])
+    .optional(),
+});
 
 export async function GET() {
   const auth = await requireUid();
@@ -37,30 +31,22 @@ export async function PATCH(req: Request) {
   if (auth instanceof NextResponse) return auth;
   const uid = auth;
 
-  const patch = (await req.json()) as Partial<Preferences>;
-  const db = await getDb();
-
-  // Build a dotted $set so we only touch the keys provided, never clobber siblings.
-  const set: Record<string, unknown> = {};
-  if (patch.defaultCurrency !== undefined)
-    set["preferences.defaultCurrency"] = patch.defaultCurrency;
-  if (patch.lastUsedAccountId !== undefined)
-    set["preferences.lastUsedAccountId"] = patch.lastUsedAccountId;
-  if (patch.homeWidgets !== undefined) {
-    const list = patch.homeWidgets;
-    if (!Array.isArray(list) || list.length > 100 || !list.every(isWidgetId)) {
-      return NextResponse.json({ error: "homeWidgets inválido" }, { status: 400 });
-    }
-    set["preferences.homeWidgets"] = [...new Set(list)];
+  let patch: z.infer<typeof patchSchema>;
+  try {
+    patch = patchSchema.parse(await req.json());
+  } catch {
+    return NextResponse.json({ error: "Preferencias inválidas" }, { status: 400 });
   }
 
+  // Dotted $set: only touch the keys provided, never clobber siblings.
+  const set = Object.fromEntries(
+    Object.entries(patch)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [`preferences.${key}`, value]),
+  );
+  const db = await getDb();
   if (Object.keys(set).length > 0) {
     await db.collection<UserDoc>("users").updateOne({ id: uid }, { $set: set });
   }
-
-  const user = await db
-    .collection<UserDoc>("users")
-    .findOne({ id: uid }, { projection: { _id: 0, preferences: 1 } });
-
-  return NextResponse.json(user?.preferences ?? DEFAULTS);
+  return NextResponse.json(await getSettingsForUser(uid));
 }

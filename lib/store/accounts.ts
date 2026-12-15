@@ -106,17 +106,13 @@ export const useAccountsStore = create<State>()((set, get) => ({
     // Optimistic: build the account locally and show it immediately.
     const id = uuid()
     const createdAt = new Date().toISOString()
-    const full = { ...data, id, createdAt } as Account & { syncToken?: string }
-    // Never keep the secret syncToken in client state.
-    const { syncToken: _secret, ...local } = full
-    void _secret
-    const account = local as Account
+    const account = { ...data, id, createdAt } as Account
     const accounts = sortAccounts([...get().accounts, account])
     set({ accounts, activeAccounts: deriveActive(accounts) })
     void fetch("/api/accounts", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(full),
+      body: JSON.stringify(account),
     })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -206,24 +202,14 @@ export const useAccountsStore = create<State>()((set, get) => ({
     }
   },
   remove: async (id) => {
-    const removed = get().accounts.find((account) => account.id === id)
-    const accounts = get().accounts.filter((a) => a.id !== id)
-    set({ accounts, activeAccounts: deriveActive(accounts) })
-    void fetch(`/api/accounts/${id}`, { method: "DELETE" })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      })
-      .catch(() => {
-        if (!removed) return
-        set((state) => {
-          if (state.accounts.some((item) => item.id === id)) return state
-          const next = sortAccounts([...state.accounts, removed])
-          return { accounts: next, activeAccounts: deriveActive(next) }
-        })
-        toast.error(
-          "No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo."
-        )
-      })
+    // Borrar es destructivo y poco frecuente: se espera al servidor (que
+    // también borra sus movimientos y suscripciones) antes de quitarla.
+    const res = await fetch(`/api/accounts/${id}`, { method: "DELETE" })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    set((state) => {
+      const accounts = state.accounts.filter((a) => a.id !== id)
+      return { accounts, activeAccounts: deriveActive(accounts) }
+    })
   },
   getById: (id) => get().accounts.find((a) => a.id === id),
 }))

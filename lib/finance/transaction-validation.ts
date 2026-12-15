@@ -12,18 +12,21 @@ export const installmentsSchema = z.object({
 
 export const transactionSchema = z
   .object({
-    id: z.string().min(1),
-    accountId: z.string().min(1),
+    id: z.string().min(1).max(100),
+    accountId: z.string().min(1).max(100),
     kind: kindSchema,
-    amount: z.number().finite(),
-    category: z.string().min(1),
-    description: z.string().optional(),
+    amount: z.number().finite().max(1e13),
+    category: z.string().trim().min(1).max(60),
+    description: z.string().max(500).optional(),
+    // Se guarda siempre como ISO 8601 en UTC ("…T…Z"): así las fechas se
+    // ordenan y se comparan bien como texto, en la DB y en el cliente.
     occurredAt: z
       .string()
       .refine((value) => Number.isFinite(Date.parse(value)), {
         message: "Fecha inválida",
-      }),
-    transferPairId: z.string().min(1).optional(),
+      })
+      .transform((value) => new Date(value).toISOString()),
+    transferPairId: z.string().min(1).max(100).optional(),
     direction: z.enum(["in", "out"]).optional(),
     // null = quitar el plan de cuotas (volver a una cuota) en un PATCH.
     installments: installmentsSchema.nullable().optional(),

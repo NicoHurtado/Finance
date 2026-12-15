@@ -16,6 +16,8 @@ interface State {
   ) => Promise<Subscription>
   update: (id: string, patch: Partial<Subscription>) => Promise<void>
   remove: (id: string) => Promise<void>
+  /** Quita del estado local las suscripciones de una cuenta ya borrada. */
+  pruneAccount: (accountId: string) => void
 }
 
 export const useSubscriptionsStore = create<State>()((set, get) => ({
@@ -124,4 +126,8 @@ export const useSubscriptionsStore = create<State>()((set, get) => ({
         )
       })
   },
+  pruneAccount: (accountId) =>
+    set((state) => ({
+      subscriptions: state.subscriptions.filter((s) => s.accountId !== accountId),
+    })),
 }))

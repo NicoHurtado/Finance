@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { v4 as uuid } from "uuid";
+import { ZodError } from "zod";
 import { getDb } from "@/lib/db/mongodb";
 import { getSubscriptionsForUser } from "@/lib/db/queries";
+import { newSubscriptionSchema } from "@/lib/finance/subscriptions";
 import type { Subscription } from "@/lib/types";
 import { requireUid } from "@/lib/api-auth";
 
@@ -20,17 +22,23 @@ export async function POST(req: Request) {
   if (auth instanceof NextResponse) return auth;
   const uid = auth;
 
-  const body = (await req.json()) as Partial<Subscription>;
-  const doc = {
-    ...body,
-    userId: uid,
-    id: body.id ?? uuid(),
-    createdAt: body.createdAt ?? new Date().toISOString(),
-    active: body.active ?? true,
-  } as Subscription & { userId: string };
+  let input;
+  try {
+    input = newSubscriptionSchema.parse(await req.json());
+  } catch (error) {
+    const details = error instanceof ZodError ? error.issues : undefined;
+    return NextResponse.json({ error: "Suscripción inválida", details }, { status: 400 });
+  }
+
   const db = await getDb();
-  await db.collection<Subscription>("subscriptions").insertOne(doc);
-  const { userId: _uid, ...out } = doc as unknown as { userId?: string; [k: string]: unknown };
-  void _uid;
-  return NextResponse.json(out, { status: 201 });
+  const owns = await db.collection("accounts").countDocuments({ id: input.accountId, userId: uid }, { limit: 1 });
+  if (!owns) return NextResponse.json({ error: "Cuenta no encontrada" }, { status: 404 });
+
+  const subscription: Subscription = {
+    ...input,
+    id: input.id ?? uuid(),
+    createdAt: input.createdAt ?? new Date().toISOString(),
+  };
+  await db.collection("subscriptions").insertOne({ ...subscription, userId: uid });
+  return NextResponse.json(subscription, { status: 201 });
 }

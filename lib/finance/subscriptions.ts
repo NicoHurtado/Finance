@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Subscription } from "@/lib/types";
 
 /** Last valid day of a given year/month (month is 1-indexed). */
@@ -29,3 +30,28 @@ export function monthlyTotal(subscriptions: Subscription[], currency: Subscripti
     .filter((s) => s.active && s.currency === currency)
     .reduce((sum, s) => sum + s.amount, 0);
 }
+
+const subscriptionFields = {
+  accountId: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(100),
+  amount: z.number().finite().positive().max(1e13),
+  currency: z.enum(["COP", "USD"]),
+  category: z.string().trim().min(1).max(60),
+  billingDay: z.number().int().min(1).max(31),
+  active: z.boolean(),
+}
+
+/** Suscripción nueva enviada por el cliente (id y fecha opcionales: UI optimista). */
+export const newSubscriptionSchema = z.object({
+  ...subscriptionFields,
+  id: z.string().min(1).max(100).optional(),
+  createdAt: z
+    .string()
+    .refine((v) => Number.isFinite(Date.parse(v)), "Fecha inválida")
+    .transform((v) => new Date(v).toISOString())
+    .optional(),
+  active: subscriptionFields.active.default(true),
+})
+
+/** Cambio parcial. `lastChargedMonth` lo escribe solo el cron. */
+export const subscriptionPatchSchema = z.object(subscriptionFields).partial()

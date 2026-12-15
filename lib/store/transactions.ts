@@ -3,6 +3,7 @@ import { create } from "zustand"
 import { v4 as uuid } from "uuid"
 import { toast } from "sonner"
 import type { Currency, Installments, Transaction } from "@/lib/types"
+import { normalizeTransaction } from "@/lib/finance/transactions"
 import { useAccountsStore } from "./accounts"
 
 /** `installments: null` quita el plan de cuotas (vuelve a una cuota).
@@ -30,8 +31,6 @@ function legCurrency(tx: Transaction): Currency | undefined {
     tx.currency ?? useAccountsStore.getState().getById(tx.accountId)?.currency
   )
 }
-import { normalizeTransaction } from "@/lib/finance/transactions"
-
 const EMPTY_TXS: Transaction[] = []
 
 function buildIndex(txs: Transaction[]): Map<string, Transaction[]> {
@@ -61,6 +60,8 @@ interface State {
   addMany: (data: Omit<Transaction, "id">[]) => Promise<Transaction[]>
   update: (id: string, patch: TransactionPatch) => Promise<void>
   remove: (id: string) => Promise<void>
+  /** Quita del estado local los movimientos de una cuenta ya borrada. */
+  pruneAccount: (accountId: string) => void
   forAccount: (accountId: string) => Transaction[]
 }
 
@@ -268,22 +269,16 @@ export const useTransactionsStore = create<State>()((set, get) => ({
     const removed = current.filter((t) => idsToRemove.includes(t.id))
     void (async () => {
       try {
-        await Promise.all(
-          idsToRemove.map((rid) =>
-            fetch(`/api/transactions/${rid}`, { method: "DELETE" }).then(
-              (res) => {
-                if (!res.ok) throw new Error(`HTTP ${res.status}`)
-              }
-            )
-          )
-        )
+        // El API borra las dos patas de un traslado en una sola operación.
+        const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
       } catch {
         set((state) => {
           const existing = new Set(state.transactions.map((item) => item.id))
           const next = [
             ...removed.filter((item) => !existing.has(item.id)),
             ...state.transactions,
-          ]
+          ].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
           return { transactions: next, txsByAccountId: buildIndex(next) }
         })
         toast.error(
@@ -292,5 +287,10 @@ export const useTransactionsStore = create<State>()((set, get) => ({
       }
     })()
   },
+  pruneAccount: (accountId) =>
+    set((state) => {
+      const next = state.transactions.filter((t) => t.accountId !== accountId)
+      return { transactions: next, txsByAccountId: buildIndex(next) }
+    }),
   forAccount: (accountId) => get().txsByAccountId.get(accountId) ?? EMPTY_TXS,
 }))

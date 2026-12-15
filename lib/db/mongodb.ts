@@ -1,5 +1,5 @@
 import "server-only";
-import { MongoClient, type Db } from "mongodb";
+import { MongoClient, type CreateIndexesOptions, type Db } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB || "financepro";
@@ -41,50 +41,55 @@ function newClientPromise(): Promise<MongoClient> {
 if (!global._mongoClientPromise) newClientPromise();
 
 // Build indexes once per process, in the background — never blocks a request.
-// Each index is created independently so a name/spec conflict on one
-// (e.g. an equivalent index built earlier under a different name) never
-// prevents the others from being created.
+// Each index is created independently so a name/spec conflict on one never
+// prevents the others from being created. createIndex is a no-op when the
+// same index already exists. scripts/db-maintenance.mjs brings an older
+// database in line with these specs (e.g. turns old non-unique ones unique).
+const SMS_EVENT_TTL_SECONDS = 180 * 24 * 60 * 60;
+
 async function ensureIndexes(db: Db): Promise<void> {
-  const jobs: Array<Promise<unknown>> = [
+  const specs: Array<[collection: string, keys: Record<string, 1 | -1>, options: CreateIndexesOptions]> = [
     // All data queries are scoped by userId, so userId leads every index.
-    db.collection("transactions").createIndex(
-      { userId: 1, occurredAt: -1 },
-      { name: "userId_occurredAt_desc" },
-    ),
-    db.collection("transactions").createIndex({ userId: 1, id: 1 }, { name: "userId_id" }),
-    db.collection("transactions").createIndex(
-      { userId: 1, accountId: 1, occurredAt: -1 },
-      { name: "userId_accountId_occurredAt_desc" },
-    ),
-    // Single composite index serves both lookups by userId and by {userId,id}.
-    // A standalone {userId:1} index would be redundant (it's a prefix of this one).
-    db.collection("accounts").createIndex({ userId: 1, id: 1 }, { name: "userId_id" }),
-    // Preferences are embedded in the user doc (1:1) — no separate settings collection.
-    // Name left to Mongo's default ("username_1") so this matches the live unique
-    // index exactly and stays a true no-op instead of conflicting on every cold start.
-    db.collection("users").createIndex({ username: 1 }, { unique: true }),
-    // The app resolves the current user by their `id` (session uid) on every page
-    // load (settings, name, preferences). Without this index that read is a
-    // collection scan; `id` is the user's unique primary key.
-    db.collection("users").createIndex({ id: 1 }, { unique: true }),
-    // The bank SMS webhook resolves the user from the hash of its Bearer token.
-    db.collection("users").createIndex(
-      { "bankSms.tokenHash": 1 },
-      { name: "bankSms_tokenHash", unique: true, sparse: true },
-    ),
-    // One movement per forwarded SMS, even if the Shortcut fires twice.
-    db.collection("sms_events").createIndex(
-      { userId: 1, fingerprint: 1 },
-      { name: "userId_fingerprint", unique: true },
-    ),
-    db.collection("subscriptions").createIndex({ userId: 1, id: 1 }, { name: "userId_id" }),
+    // `id` is each document's public key: unique per user.
+    ["transactions", { userId: 1, id: 1 }, { name: "userId_id", unique: true }],
+    // Full history load, sorted newest first.
+    ["transactions", { userId: 1, occurredAt: -1 }, { name: "userId_occurredAt_desc" }],
+    // Per-account work: deleting an account, the daily investment sync.
+    ["transactions", { userId: 1, accountId: 1, occurredAt: -1 }, { name: "userId_accountId_occurredAt_desc" }],
+    // Both legs of a transfer (edit/delete them together). Only transfers
+    // carry transferPairId, so the index stays small.
+    [
+      "transactions",
+      { userId: 1, transferPairId: 1 },
+      { name: "userId_transferPairId", partialFilterExpression: { transferPairId: { $exists: true } } },
+    ],
+    // A standalone {userId:1} index would be redundant (prefix of these).
+    ["accounts", { userId: 1, id: 1 }, { name: "userId_id", unique: true }],
+    ["subscriptions", { userId: 1, id: 1 }, { name: "userId_id", unique: true }],
     // Cron sweep filters active due subscriptions across all users by billing day.
-    db.collection("subscriptions").createIndex(
-      { active: 1, billingDay: 1 },
-      { name: "active_billingDay" },
-    ),
+    ["subscriptions", { active: 1, billingDay: 1 }, { name: "active_billingDay" }],
+    // Preferences and the bank SMS config are embedded in the user doc (1:1).
+    // Name left to Mongo's default ("username_1") so this matches the live
+    // unique index exactly and stays a true no-op.
+    ["users", { username: 1 }, { unique: true }],
+    // The current user is resolved by `id` (session uid) on every page load.
+    ["users", { id: 1 }, { unique: true }],
+    // The bank SMS / investments webhooks resolve the user from the token hash.
+    ["users", { "bankSms.tokenHash": 1 }, { name: "bankSms_tokenHash", unique: true, sparse: true }],
+    // One movement per forwarded SMS, even if the Shortcut fires twice…
+    ["sms_events", { userId: 1, fingerprint: 1 }, { name: "userId_fingerprint", unique: true }],
+    // …and the record of it is only needed for a while: Mongo deletes it after 180 days.
+    ["sms_events", { createdAt: 1 }, { name: "createdAt_ttl", expireAfterSeconds: SMS_EVENT_TTL_SECONDS }],
   ];
-  await Promise.allSettled(jobs);
+  const results = await Promise.allSettled(
+    specs.map(([collection, keys, options]) => db.collection(collection).createIndex(keys, options)),
+  );
+  results.forEach((result, i) => {
+    if (result.status === "rejected") {
+      const [collection, keys] = specs[i];
+      console.warn(`[mongodb] index ${collection} ${JSON.stringify(keys)} not created:`, result.reason?.message);
+    }
+  });
 }
 
 export async function getDb(): Promise<Db> {

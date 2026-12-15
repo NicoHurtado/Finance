@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { ZodError } from "zod";
 import { getDb } from "@/lib/db/mongodb";
-import type { Subscription } from "@/lib/types";
+import type { SubscriptionDoc } from "@/lib/db/models";
+import { OWNED_PROJECTION } from "@/lib/db/queries";
+import { subscriptionPatchSchema } from "@/lib/finance/subscriptions";
 import { requireUid } from "@/lib/api-auth";
 
 export const dynamic = "force-dynamic";
@@ -14,20 +17,29 @@ export async function PATCH(
   const uid = auth;
 
   const { id } = await params;
-  const patch = (await req.json()) as Partial<Subscription>;
-  const { id: _ignore, userId: _uidIgnore, ...rest } = patch as {
-    id?: string;
-    userId?: string;
-    [k: string]: unknown;
-  };
-  void _ignore;
-  void _uidIgnore;
+  let patch;
+  try {
+    patch = subscriptionPatchSchema.parse(await req.json());
+  } catch (error) {
+    const details = error instanceof ZodError ? error.issues : undefined;
+    return NextResponse.json({ error: "Cambio inválido", details }, { status: 400 });
+  }
 
   const db = await getDb();
-  await db.collection<Subscription>("subscriptions").updateOne({ id, userId: uid }, { $set: rest });
-  const doc = await db
-    .collection<Subscription>("subscriptions")
-    .findOne({ id, userId: uid }, { projection: { _id: 0, userId: 0 } });
+  if (patch.accountId) {
+    const owns = await db.collection("accounts").countDocuments({ id: patch.accountId, userId: uid }, { limit: 1 });
+    if (!owns) return NextResponse.json({ error: "Cuenta no encontrada" }, { status: 404 });
+  }
+
+  const subscriptions = db.collection<SubscriptionDoc>("subscriptions");
+  const doc = Object.keys(patch).length
+    ? await subscriptions.findOneAndUpdate(
+        { id, userId: uid },
+        { $set: patch },
+        { returnDocument: "after", projection: OWNED_PROJECTION },
+      )
+    : await subscriptions.findOne({ id, userId: uid }, { projection: OWNED_PROJECTION });
+  if (!doc) return NextResponse.json({ error: "Suscripción no encontrada" }, { status: 404 });
   return NextResponse.json(doc);
 }
 

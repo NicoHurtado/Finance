@@ -29,6 +29,8 @@ import { CardNetworkPicker } from "@/components/accounts/card-network-picker";
 import { CardPresetPicker } from "@/components/accounts/card-preset-picker";
 import { TriiSyncField } from "@/components/accounts/trii-sync-field";
 import { useAccountsStore } from "@/lib/store/accounts";
+import { useSubscriptionsStore } from "@/lib/store/subscriptions";
+import { useTransactionsStore } from "@/lib/store/transactions";
 import type { Account, CardNetwork, Currency } from "@/lib/types";
 import type { AccountColor } from "@/lib/finance/colors";
 
@@ -163,7 +165,8 @@ export default function EditarCuentaPage({
     } else if (account.type === "debit") {
       await update(id, {
         ...basePatch,
-        last4: debitLast4 || undefined,
+        // null = quitar los dígitos (undefined no viaja en el JSON).
+        last4: debitLast4 || null,
         network: debitNetwork,
       } as Partial<Account>);
     } else if (account.type === "fixed_income") {
@@ -180,9 +183,6 @@ export default function EditarCuentaPage({
       await update(id, {
         ...basePatch,
         syncSource: triiSync ? "trii" : null,
-        // Restos de la antigua sincronización con Interactive Brokers.
-        syncUrl: null,
-        syncToken: null,
       } as unknown as Partial<Account>);
     } else {
       await update(id, basePatch);
@@ -192,7 +192,15 @@ export default function EditarCuentaPage({
   };
 
   const onDelete = async () => {
-    await remove(id);
+    try {
+      await remove(id);
+    } catch {
+      toast.error("No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo.");
+      return;
+    }
+    // El servidor ya borró sus movimientos y suscripciones.
+    useTransactionsStore.getState().pruneAccount(id);
+    useSubscriptionsStore.getState().pruneAccount(id);
     toast.success("Cuenta eliminada");
     router.push("/cuentas");
   };

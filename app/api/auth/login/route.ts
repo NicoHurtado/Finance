@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db/mongodb";
+import type { UserDoc } from "@/lib/db/models";
 import { verifyPassword } from "@/lib/auth";
 import { COOKIE_NAME, signSession } from "@/lib/session-token";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
-
-interface UserDoc {
-  id: string;
-  username: string;
-  name?: string;
-  passwordHash: string;
-}
 
 export async function POST(req: Request) {
   const limit = rateLimit(`login:${clientIp(req)}`, 10, 5 * 60 * 1000);
@@ -22,7 +16,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = (await req.json()) as { username?: string; password?: string; remember?: boolean };
+  const body = (await req.json().catch(() => ({}))) as { username?: string; password?: string; remember?: boolean };
   const username = body.username?.trim().toLowerCase();
   const password = body.password;
   const remember = !!body.remember;
@@ -32,7 +26,9 @@ export async function POST(req: Request) {
   }
 
   const db = await getDb();
-  const user = await db.collection<UserDoc>("users").findOne({ username });
+  const user = await db
+    .collection<UserDoc>("users")
+    .findOne({ username }, { projection: { _id: 0, id: 1, username: 1, name: 1, passwordHash: 1 } });
   if (!user) {
     return NextResponse.json({ error: "Credenciales inválidas" }, { status: 401 });
   }

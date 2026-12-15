@@ -6,7 +6,9 @@ import { getCategories } from "@/lib/db/queries";
 import { formatMoneyLabeled } from "@/lib/finance/format";
 import { parseTransaction } from "@/lib/finance/transaction-validation";
 import { transferDirectionFor } from "@/lib/finance/transactions";
-import type { Account, Transaction } from "@/lib/types";
+import type { BankSmsDoc, AccountDoc, PendingSms, SmsEventDoc, UserDoc } from "@/lib/db/models";
+import { OWNED_PROJECTION } from "@/lib/db/queries";
+import type { Transaction } from "@/lib/types";
 import {
   SAVINGS_KEY,
   findSavingsAccount,
@@ -17,35 +19,7 @@ import {
   smsFingerprint,
 } from "./bank-sms";
 
-/** An SMS the app could not turn into a movement, kept for the user to review. */
-export interface PendingSms {
-  id: string;
-  text: string;
-  receivedAt: string;
-  reason: string;
-  /** Last 4 digits read from the SMS, so the UI can offer to map them. */
-  last4?: string;
-}
-
-/**
- * Stored embedded in the user doc (1:1), like preferences. Only the SHA-256
- * of the token is kept: the plain token is shown once when generated.
- */
-export interface BankSmsDoc {
-  tokenHash?: string;
-  tokenCreatedAt?: string;
-  /** "1234" (last 4 digits in the SMS) → accountId. */
-  accountMap?: Record<string, string>;
-  /** Last 4 digits seen in incoming SMS, so the UI can map them. */
-  seenProducts?: string[];
-  lastEventAt?: string;
-  pending?: PendingSms[];
-}
-
-interface UserWithBankSms {
-  id: string;
-  bankSms?: BankSmsDoc;
-}
+export type { BankSmsDoc, PendingSms };
 
 const MAX_PENDING = 30;
 
@@ -57,18 +31,18 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function findUserByToken(token: string): Promise<UserWithBankSms | null> {
+export async function findUserByToken(token: string): Promise<{ id: string } | null> {
   if (!token.startsWith("cof_")) return null;
   const db = await getDb();
   return db
-    .collection<UserWithBankSms>("users")
-    .findOne({ "bankSms.tokenHash": hashToken(token) }, { projection: { _id: 0, id: 1, bankSms: 1 } });
+    .collection<UserDoc>("users")
+    .findOne({ "bankSms.tokenHash": hashToken(token) }, { projection: { _id: 0, id: 1 } });
 }
 
 export async function getBankSmsDoc(uid: string): Promise<BankSmsDoc> {
   const db = await getDb();
   const user = await db
-    .collection<UserWithBankSms>("users")
+    .collection<UserDoc>("users")
     .findOne({ id: uid }, { projection: { _id: 0, bankSms: 1 } });
   return user?.bankSms ?? {};
 }
@@ -118,7 +92,7 @@ async function addPending(uid: string, text: string, reason: string, last4?: str
 export async function removePending(uid: string, id: string) {
   const db = await getDb();
   await db
-    .collection<UserWithBankSms>("users")
+    .collection<UserDoc>("users")
     .updateOne({ id: uid }, { $pull: { "bankSms.pending": { id } } });
 }
 
@@ -156,14 +130,14 @@ export async function ingestSms(uid: string, text: string): Promise<IngestResult
   }
 
   const fingerprint = smsFingerprint(text);
-  const events = db.collection("sms_events");
+  const events = db.collection<SmsEventDoc>("sms_events");
   if (await events.findOne({ userId: uid, fingerprint })) {
     return { status: "duplicate", message: "Este mensaje ya estaba registrado" };
   }
 
   const accounts = await db
-    .collection<Account & { userId: string }>("accounts")
-    .find({ userId: uid }, { projection: { _id: 0, userId: 0, syncToken: 0 } })
+    .collection<AccountDoc>("accounts")
+    .find({ userId: uid }, { projection: OWNED_PROJECTION })
     .toArray();
   const accountMap = config.accountMap ?? {};
   const account =
@@ -255,7 +229,7 @@ export async function ingestSms(uid: string, text: string): Promise<IngestResult
       userId: uid,
       fingerprint,
       transactionIds: transactions.map((t) => t.id),
-      createdAt: now.toISOString(),
+      createdAt: now,
     });
   } catch (error) {
     if ((error as { code?: number }).code === 11000) {
