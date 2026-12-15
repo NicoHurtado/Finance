@@ -234,6 +234,22 @@ describe("PSE payments and USD card purchases", () => {
     })
   })
 
+  it("reads a credit card payment from a savings account", () => {
+    const sms = parseBankSms(
+      "Bancolombia: Pagaste $2,749,432 en la tarjeta de credito *5364 desde la cuenta *0560, el 15/12/2026 08:14. ¿Dudas? Llamanos al 018000912345. Estamos cerca.",
+      NOW,
+    )
+    expect(sms).toMatchObject({
+      kind: "transfer",
+      amount: 2749432,
+      currency: "COP",
+      accountLast4: "0560",
+      counterpartLast4: "5364",
+      description: "Pago tarjeta de crédito *5364",
+      occurredAt: "2026-12-15T13:14:00.000Z",
+    })
+  })
+
   it("reads a USD purchase tied to a credit card", () => {
     const sms = parseBankSms(
       "Bancolombia: Compraste USD20,00 en ANTHROPIC* CLAUDE SU, el 27/11/2026 a las 17:59. Esta compra esta asociada a T.Cred *5364. Si tienes dudas, encuentranos aqui: 018000931987. Siempre contigo.",

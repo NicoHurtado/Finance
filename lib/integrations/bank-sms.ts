@@ -145,6 +145,8 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
   const ownMatch =
     text.match(/\btu\s+(?:T\.?\s?(?:Cred|Deb)\w*\.?|tarjeta(?:\s+\w+)?|cuenta(?:\s+\w+)?)\s*\*\s?(\d{4,})/i) ??
     text.match(/\btu\s+producto\s*\*?\s?(\d{4,})\b/i) ??
+    // "Pagaste $X en la tarjeta de credito *5364 desde la cuenta *0560": the source is the account.
+    text.match(/\bdesde\s+la\s+cuenta(?:\s+\w+)?\s*\*\s?(\d{4,})/i) ??
     text.match(/\*\s?(\d{4,})/)
   const accountLast4 = ownMatch ? last4(ownMatch[1]) : null
   // Any other "*1234" is where the money went ("a la cuenta *10332495421").
@@ -216,6 +218,7 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
 
   // [NOMBRE] pagaste $X por codigo QR desde tu cuenta *0560 a la llave 0093297577 …
   // Pagaste $X a EMPRESA desde tu cuenta *0560 …
+  // Pagaste $X en la tarjeta de credito *5364 desde la cuenta *0560 …
   if (/\bpagaste\b/.test(lower)) {
     if (/codigo qr/.test(lower)) {
       const key = clean(text.match(/a\s+la\s+llave\s+(\S+)/i)?.[1])
@@ -224,6 +227,15 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
         kind: "transfer",
         counterpartLast4,
         description: key ? `Pago QR · llave ${key}` : "Pago QR",
+      }
+    }
+    // Pagaste $X en la tarjeta de credito *5364 desde la cuenta *0560 → card payment.
+    if (/\btarjeta\s+de\s+credito\b/.test(lower) && counterpartLast4) {
+      return {
+        ...base,
+        kind: "transfer",
+        counterpartLast4,
+        description: `Pago tarjeta de crédito *${counterpartLast4}`,
       }
     }
     const payee = clean(
