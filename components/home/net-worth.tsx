@@ -13,10 +13,13 @@ import { formatMoney, formatMoneyLabeled, formatPct } from "@/lib/finance/format
 export function NetWorth({
   size = "xl",
   bare = false,
+  details = true,
 }: {
   size?: "xl" | "lg";
   /** Sin su propio panel: para cuando ya vive dentro de otra tarjeta. */
   bare?: boolean;
+  /** Mostrar debajo las inversiones y la deuda (en el inicio van aparte). */
+  details?: boolean;
 }) {
   const accounts = useAccountsStore((s) => s.activeAccounts);
   const txs = useTransactionsStore((s) => s.transactions);
@@ -49,6 +52,7 @@ export function NetWorth({
         {up ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
         {formatPct(pct)} este mes
       </div>
+      {details && (
       <div className="mt-3 grid grid-cols-2 gap-3">
         {products.map((p) => (
           <Link key={p.key} href={p.href} className="min-w-0 rounded-xl -m-1 p-1 hover:bg-muted/40">
@@ -79,6 +83,7 @@ export function NetWorth({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

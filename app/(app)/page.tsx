@@ -7,7 +7,7 @@ import { ProductList } from "@/components/accounts/product-row";
 import { AccountsGrid } from "@/components/accounts/accounts-grid";
 import { RecentActivity } from "@/components/home/recent-activity";
 import { AddTransactionButton } from "@/components/nav/add-transaction-button";
-import { HomeKpis } from "@/components/home/home-kpis";
+import { HomeKpis, HomeWidgetsGrid } from "@/components/home/home-kpis";
 import { ThemeToggle } from "@/components/nav/theme-toggle";
 import { LogoutButton } from "@/components/nav/logout-button";
 import { HomeAccountsPicker } from "@/components/accounts/home-accounts-picker";
@@ -24,7 +24,8 @@ export default function HomePage() {
             <LogoutButton />
           </div>
         </div>
-        <NetWorth />
+        <NetWorth details={false} />
+        <HomeWidgetsGrid />
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-semibold">Mis cuentas</h2>
           <HomeAccountsPicker />

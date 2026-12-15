@@ -11,6 +11,7 @@ export function KpiCard({
   tone = "neutral",
   valueTone = "neutral",
   href,
+  breakdown,
 }: {
   label: string;
   value: string;
@@ -20,6 +21,8 @@ export function KpiCard({
   valueTone?: "up" | "down" | "neutral";
   /** Si se da, la casilla lleva al detalle (p. ej. la cuenta de inversión). */
   href?: string;
+  /** Filas de detalle debajo del valor (p. ej. deuda por tarjeta). */
+  breakdown?: { label: string; value: string }[];
 }) {
   const valueColor =
     valueTone === "up"
@@ -53,6 +56,16 @@ export function KpiCard({
           {tone === "down" && <ArrowDown className="size-3" />}
           {delta}
         </div>
+      )}
+      {breakdown && breakdown.length > 0 && (
+        <ul className="-mt-1 space-y-1 text-[11px] tabular-nums">
+          {breakdown.map((row) => (
+            <li key={row.label} className="flex items-baseline justify-between gap-2">
+              <span className="min-w-0 truncate text-muted-foreground">{row.label}</span>
+              <span className="shrink-0 font-medium">{row.value}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </Box>
   );

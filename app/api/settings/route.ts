@@ -3,12 +3,14 @@ import { getDb } from "@/lib/db/mongodb";
 import { getSettingsForUser } from "@/lib/db/queries";
 import type { Currency } from "@/lib/types";
 import { requireUid } from "@/lib/api-auth";
+import { isWidgetId } from "@/lib/finance/home-widgets";
 
 export const dynamic = "force-dynamic";
 
 interface Preferences {
   defaultCurrency: Currency;
   lastUsedAccountId?: string;
+  homeWidgets?: string[];
 }
 
 interface UserDoc {
@@ -44,6 +46,13 @@ export async function PATCH(req: Request) {
     set["preferences.defaultCurrency"] = patch.defaultCurrency;
   if (patch.lastUsedAccountId !== undefined)
     set["preferences.lastUsedAccountId"] = patch.lastUsedAccountId;
+  if (patch.homeWidgets !== undefined) {
+    const list = patch.homeWidgets;
+    if (!Array.isArray(list) || list.length > 100 || !list.every(isWidgetId)) {
+      return NextResponse.json({ error: "homeWidgets inválido" }, { status: 400 });
+    }
+    set["preferences.homeWidgets"] = [...new Set(list)];
+  }
 
   if (Object.keys(set).length > 0) {
     await db.collection<UserDoc>("users").updateOne({ id: uid }, { $set: set });
