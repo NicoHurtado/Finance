@@ -24,11 +24,11 @@ export function PageHeader({
     >
       <div className="flex flex-col gap-1 min-w-0">
         {eyebrow && (
-          <span className="text-[13px] font-medium tracking-[-0.01em] text-muted-foreground">
+          <span className="coffee-label">
             {eyebrow}
           </span>
         )}
-        <h1 className="text-[30px] md:text-[34px] font-semibold tracking-[-0.03em] leading-tight">{title}</h1>
+        <h1 className="text-[24px] md:text-[26px] font-semibold tracking-[-0.03em] leading-tight">{title}</h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2 max-w-full">{children}</div>}

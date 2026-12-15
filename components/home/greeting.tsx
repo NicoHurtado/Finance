@@ -11,10 +11,10 @@ export function Greeting() {
   });
   return (
     <div className="flex flex-col gap-1">
-      <span className="hidden md:block text-[12px] font-medium tracking-[-0.005em] text-muted-foreground tabular-nums">
-        Panorama general · {today}
+      <span className="hidden md:block coffee-label">
+        Panorama general · <span className="font-mono normal-case tracking-normal">{today}</span>
       </span>
-      <h1 className="text-[28px] md:text-[32px] font-semibold tracking-[-0.035em]">
+      <h1 className="text-[22px] md:text-[24px] font-semibold tracking-[-0.03em]">
         {name ? `Hola, ${name}` : "Hola"}
       </h1>
     </div>

@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 import { useUIStore } from "@/lib/store/ui"
 
 const LEFT = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/historial", label: "Historial", icon: ListOrdered },
+  { href: "/", label: "Inicio", icon: Home },
+  { href: "/historial", label: "Movim.", icon: ListOrdered },
 ]
 const RIGHT = [
   { href: "/cuentas", label: "Cuentas", icon: Wallet },
@@ -47,10 +47,10 @@ export function BottomNav() {
   const openQuickAdd = useUIStore((s) => s.openQuickAdd)
   return (
     <nav
-      className="fixed inset-x-3 z-40 md:hidden"
-      style={{ bottom: "max(env(safe-area-inset-bottom), 12px)" }}
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-sidebar/95 backdrop-blur-md md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="glass relative flex h-16 items-center rounded-2xl border px-1">
+      <div className="relative flex h-16 items-center px-1">
         {LEFT.map((it) => (
           <NavLink
             key={it.href}
@@ -67,7 +67,7 @@ export function BottomNav() {
             type="button"
             aria-label="Añadir transacción"
             onClick={() => openQuickAdd()}
-            className="absolute -top-6 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)] ring-4 ring-background transition active:scale-95"
+            className="flex size-12 items-center justify-center rounded-[8px] bg-positive text-positive-foreground transition active:scale-95"
           >
             <Plus className="size-6" />
           </button>

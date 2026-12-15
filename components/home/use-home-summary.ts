@@ -36,6 +36,8 @@ export interface SummaryWidget {
   valueTone?: "up" | "down" | "neutral"
   icon: LucideIcon
   href?: string
+  /** La cuenta de la casilla, para mostrar el logo de su entidad. */
+  account?: Pick<Account, "institution" | "name" | "color">
   fixed: boolean
 }
 
@@ -48,6 +50,7 @@ export function accountWidget(
   usdToCop: number | null
 ): Omit<SummaryWidget, "id" | "fixed"> {
   const href = `/cuentas/${account.id}`
+  const logo = { institution: account.institution, name: account.name, color: account.color }
   const institution = account.institution.trim() || account.name
 
   if (account.type === "credit") {
@@ -62,6 +65,7 @@ export function accountWidget(
       valueTone: total > 0.5 ? "down" : "neutral",
       icon: CreditCard,
       href,
+      account: logo,
     }
   }
 
@@ -81,6 +85,7 @@ export function accountWidget(
             : undefined,
       icon: LineChart,
       href,
+      account: logo,
     }
   }
 
@@ -96,6 +101,7 @@ export function accountWidget(
     valueTone: valueCop < 0 ? "down" : "neutral",
     icon: account.type === "fixed_income" ? PiggyBank : Landmark,
     href,
+    account: logo,
   }
 }
 

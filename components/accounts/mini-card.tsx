@@ -4,6 +4,7 @@ import { resolveCardArt } from "@/lib/finance/card-art";
 import { CardBrandLogo } from "./card-brand";
 import { CardFace } from "./card-face";
 import { savingsIcon } from "./savings-face";
+import { institutionFor } from "@/lib/finance/institutions";
 import type { Account, CardNetwork } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,18 @@ export function MiniCard({
 
   // Renta fija / inversión: el mismo ícono del producto que en la ficha grande.
   if (!account.miniLabel && (account.type === "fixed_income" || account.type === "investment")) {
+    // Con logo de entidad (Trii, Bancolombia…), el logo sobre la ficha.
+    const known = institutionFor(account);
+    if (known) {
+      return (
+        <div
+          className={cn("flex h-9 w-12 shrink-0 items-center justify-center rounded-md border bg-muted", className)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={known.logo} alt={known.label} className="size-6 rounded-[5px]" />
+        </div>
+      );
+    }
     return (
       <div
         className={cn(

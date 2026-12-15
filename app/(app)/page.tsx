@@ -16,7 +16,7 @@ export default function HomePage() {
   return (
     <>
       {/* MOBILE LAYOUT */}
-      <div className="md:hidden p-4 space-y-6">
+      <div className="md:hidden p-4 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <Greeting />
           <div className="flex items-center gap-1 shrink-0">
@@ -27,7 +27,7 @@ export default function HomePage() {
         <NetWorth details={false} />
         <HomeWidgetsGrid />
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-semibold">Mis cuentas</h2>
+          <h2 className="coffee-label">Mis cuentas</h2>
           <HomeAccountsPicker />
         </div>
         <AccountsSlider />
@@ -52,7 +52,7 @@ export default function HomePage() {
             <ExpensesBreakdown />
           </div>
           <div className="col-span-12 xl:col-span-4">
-            <div className="surface rounded-2xl p-5 h-full">
+            <div className="surface p-4 h-full">
               <RecentActivity limit={7} />
             </div>
           </div>
@@ -60,9 +60,7 @@ export default function HomePage() {
 
         <section className="space-y-3">
           <div className="flex items-center justify-between pb-2">
-            <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">
-              Mis cuentas
-            </h2>
+            <h2 className="coffee-label">Mis cuentas</h2>
             <HomeAccountsPicker />
           </div>
           <AccountsGrid homeOnly />

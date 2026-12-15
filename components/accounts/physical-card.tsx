@@ -64,6 +64,7 @@ export function PhysicalCard({ account, balance, className }: PhysicalCardProps)
         balance={balance}
         currency={account.currency as Currency}
         accent={getColorDef(account.color as AccountColor | undefined).base}
+        institution={account.institution}
         className={className}
       />
     );

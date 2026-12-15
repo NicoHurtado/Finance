@@ -76,6 +76,7 @@ export function AccountPreviewCard({
         balance={initialBalance ?? 0}
         currency={currency ?? "COP"}
         accent={getColorDef(color as AccountColor | undefined).base}
+        institution={institution}
       />
     );
   }

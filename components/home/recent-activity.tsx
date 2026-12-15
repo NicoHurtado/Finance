@@ -73,7 +73,7 @@ export function RecentActivity({
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between border-b pb-2">
-        <h2 className="text-[11px] font-semibold tracking-[-0.005em] text-muted-foreground">
+        <h2 className="coffee-label">
           Actividad reciente
         </h2>
         <Link

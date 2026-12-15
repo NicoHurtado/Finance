@@ -42,115 +42,119 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    /* Esquinas de terminal: casi rectas. rounded-2xl y rounded-xl quedan en 6px. */
+    --radius-sm: 3px;
+    --radius-md: 4px;
+    --radius-lg: 5px;
+    --radius-xl: 6px;
+    --radius-2xl: 6px;
+    --radius-3xl: 8px;
+    --radius-4xl: 10px;
+    --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-/* Sistema visual "banca privada": lienzo blanco, tarjetas sólidas con filete
-   fino y negro como único acento de interfaz. Sin vidrio
-   ni brillos: la seriedad viene del contraste, la tipografía y el orden. El
-   color queda para los datos. */
+/* Sistema visual "terminal": inspirado en plataformas de trading. Fondo
+   grafito (oscuro) o gris muy claro (claro), paneles planos con filete de 1px,
+   esquinas casi rectas y cifras en monoespaciada. El color es solo para los
+   datos: verde sube, rojo baja. Sin azules de fondo. */
 :root {
-    --background: #ffffff;
-    --foreground: #0b1526;
+    --background: #f4f5f6;
+    --foreground: #0e1113;
     --card: #ffffff;
-    --card-foreground: #0b1526;
+    --card-foreground: #0e1113;
     --popover: #ffffff;
-    --popover-foreground: #0b1526;
-    --primary: #0a0a0a;
+    --popover-foreground: #0e1113;
+    --primary: #0e1113;
     --primary-foreground: #ffffff;
-    --positive: #0b7a4b;
+    --positive: #08865b;
     --positive-foreground: #ffffff;
-    --secondary: #f3f5f8;
-    --secondary-foreground: #0b1526;
-    --muted: #f5f7fa;
-    --muted-foreground: #5f6b7d;
-    --accent: #f2f3f5;
-    --accent-foreground: #0a0a0a;
-    --destructive: #c4323f;
-    --border: #e4e8ee;
-    --input: #d9dfe7;
-    --ring: #6b7280;
-    /* Datos: paleta sobria de banca, legible y nunca chillona. */
-    --chart-1: #1f4e8c;
-    --chart-2: #13836f;
-    --chart-3: #b7862c;
-    --chart-4: #6b5bb5;
-    --chart-5: #c25b4a;
-    --radius: 0.75rem;
-    --sidebar: #fbfcfd;
-    --sidebar-foreground: #0b1526;
-    --sidebar-primary: #0a0a0a;
+    --secondary: #eef0f1;
+    --secondary-foreground: #0e1113;
+    --muted: #f1f3f4;
+    --muted-foreground: #5b6469;
+    --accent: #eef0f1;
+    --accent-foreground: #0e1113;
+    --destructive: #d12b43;
+    --border: #e2e5e7;
+    --input: #d5d9dc;
+    --ring: #6f787d;
+    --chart-1: #08865b;
+    --chart-2: #b8901a;
+    --chart-3: #6f787d;
+    --chart-4: #7a5ccc;
+    --chart-5: #d12b43;
+    --radius: 0.375rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #0e1113;
+    --sidebar-primary: #0e1113;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #f2f3f5;
-    --sidebar-accent-foreground: #0a0a0a;
-    --sidebar-border: #e4e8ee;
-    --sidebar-ring: #6b7280;
+    --sidebar-accent: #eef0f1;
+    --sidebar-accent-foreground: #0e1113;
+    --sidebar-border: #e2e5e7;
+    --sidebar-ring: #6f787d;
+    /* Panel destacado (patrimonio): un punto más hundido que una tarjeta. */
+    --panel-strong: #f8f9fa;
+    --grid-line: #edeff0;
 
-    /* Materiales: superficies opacas y sombras casi imperceptibles. Los nombres
-       --glass-* se conservan para no tocar a quien los consume. */
     --glass: #ffffff;
     --glass-strong: #ffffff;
-    --glass-border: #e4e8ee;
-    --glass-hairline: #e4e8ee;
+    --glass-border: #e2e5e7;
+    --glass-hairline: #e2e5e7;
     --glass-highlight: transparent;
-    --glass-blur: 14px;
+    --glass-blur: 12px;
     --glass-sheen: none;
     --glass-bevel: inset 0 0 0 1px var(--border);
-    --shadow-soft: 0 1px 2px rgba(11, 21, 38, 0.04);
-    --shadow-lifted: 0 1px 2px rgba(11, 21, 38, 0.05), 0 16px 40px -16px rgba(11, 21, 38, 0.18);
+    --shadow-soft: none;
+    --shadow-lifted: 0 12px 32px -12px rgba(14, 17, 19, 0.22);
     --canvas: none;
 }
 
 .dark {
-    --background: #0a0e15;
-    --foreground: #e8edf4;
-    --card: #10151e;
-    --card-foreground: #e8edf4;
-    --popover: #121823;
-    --popover-foreground: #e8edf4;
-    --primary: #e8edf4;
-    --primary-foreground: #0b1526;
-    --positive: #3fbf86;
+    --background: #0a0c0d;
+    --foreground: #e7eaeb;
+    --card: #111416;
+    --card-foreground: #e7eaeb;
+    --popover: #14181a;
+    --popover-foreground: #e7eaeb;
+    --primary: #e7eaeb;
+    --primary-foreground: #0a0c0d;
+    --positive: #2ebd85;
     --positive-foreground: #04170e;
-    --secondary: #161c27;
-    --secondary-foreground: #e8edf4;
-    --muted: #141a24;
-    --muted-foreground: #8d99ab;
-    --accent: #1a2230;
-    --accent-foreground: #e8edf4;
-    --destructive: #ec6f78;
-    --border: #1f2734;
-    --input: #283141;
-    --ring: #7f9cc4;
-    --chart-1: #6c9be0;
-    --chart-2: #3fbfa6;
-    --chart-3: #d9ab5a;
+    --secondary: #161a1c;
+    --secondary-foreground: #e7eaeb;
+    --muted: #15191b;
+    --muted-foreground: #8b9498;
+    --accent: #1a1e20;
+    --accent-foreground: #e7eaeb;
+    --destructive: #f6465d;
+    --border: #22272a;
+    --input: #2c3236;
+    --ring: #5a6266;
+    --chart-1: #2ebd85;
+    --chart-2: #c9a227;
+    --chart-3: #8b9498;
     --chart-4: #9d8fe0;
-    --chart-5: #e08775;
-    --sidebar: #0c1119;
-    --sidebar-foreground: #e8edf4;
-    --sidebar-primary: #e8edf4;
-    --sidebar-primary-foreground: #0b1526;
-    --sidebar-accent: #1a2230;
-    --sidebar-accent-foreground: #e8edf4;
-    --sidebar-border: #1f2734;
-    --sidebar-ring: #7f9cc4;
+    --chart-5: #f6465d;
+    --sidebar: #0d1011;
+    --sidebar-foreground: #e7eaeb;
+    --sidebar-primary: #e7eaeb;
+    --sidebar-primary-foreground: #0a0c0d;
+    --sidebar-accent: #161a1c;
+    --sidebar-accent-foreground: #e7eaeb;
+    --sidebar-border: #22272a;
+    --sidebar-ring: #5a6266;
+    --panel-strong: #131719;
+    --grid-line: #1a1e20;
 
-    --glass: #10151e;
-    --glass-strong: #10151e;
-    --glass-border: #1f2734;
-    --glass-hairline: #1f2734;
+    --glass: #111416;
+    --glass-strong: #111416;
+    --glass-border: #22272a;
+    --glass-hairline: #22272a;
     --glass-highlight: transparent;
     --glass-sheen: none;
     --glass-bevel: inset 0 0 0 1px var(--border);
-    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-lifted: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -18px rgba(0, 0, 0, 0.7);
+    --shadow-soft: none;
+    --shadow-lifted: 0 16px 40px -16px rgba(0, 0, 0, 0.8);
     --canvas: none;
 }
 
@@ -188,9 +192,11 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 /* Unlayered: wins over Tailwind utilities.
    Cifras con figuras tabulares y un tracking apenas cerrado: alinean como en
    un extracto bancario sin perder el ritmo del texto. */
-.tabular-nums {
+.tabular-nums,
+.font-mono {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 /* ============================================================
@@ -205,8 +211,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 [data-slot="card"] {
   background-color: var(--card);
   background-image: none;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--border), var(--shadow-soft);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .surface-lifted {
   box-shadow: inset 0 0 0 1px var(--border), var(--shadow-lifted);
@@ -229,7 +235,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 }
 
 /* Las gráficas heredan estos trazos: extremos redondeados y rejilla tenue. */
-.recharts-cartesian-grid line { stroke-opacity: 0.6; }
+.recharts-cartesian-grid line { stroke: var(--grid-line); stroke-opacity: 1; }
 .recharts-curve.recharts-line-curve,
 .recharts-curve.recharts-area-curve {
   stroke-linecap: round;
@@ -252,41 +258,43 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .coffee-kpi { min-width: 0; container-type: inline-size; }
 .coffee-kpi-value { font-size: clamp(0.875rem, 12.5cqi, 1.5rem); font-weight: 600; letter-spacing: -0.025em; white-space: nowrap; line-height: 1.2; }
 .coffee-kpi-icon { color: var(--muted-foreground); }
-.coffee-kpi-delta { width: fit-content; border-radius: 4px; padding: 2px 6px; }
+.coffee-kpi-delta { width: fit-content; border-radius: 3px; padding: 2px 6px; font-family: var(--font-mono); }
 .coffee-kpi-delta[data-tone="up"] { background: color-mix(in srgb, var(--positive) 10%, transparent); }
 .coffee-kpi-delta[data-tone="down"] { background: color-mix(in srgb, var(--destructive) 10%, transparent); }
 
-/* Panel de patrimonio: la pieza de marca. Negro sólido, como el saldo
-   principal de una app bancaria. Redefine los tokens dentro del panel para que
-   cualquier contenido (textos tenues, barras, mosaicos) se lea sobre negro. */
+/* Panel de patrimonio: el panel principal, un punto más marcado que una
+   tarjeta, plano y con filete, como el saldo de una plataforma de trading. */
 .coffee-ink-panel,
 .coffee-net-worth {
-  --foreground: #ffffff;
-  --card-foreground: #ffffff;
-  --muted: rgba(255, 255, 255, 0.10);
-  --muted-foreground: rgba(255, 255, 255, 0.62);
-  --border: rgba(255, 255, 255, 0.10);
-  --positive: #6fe0a6;
-  --destructive: #ff9aa2;
-  border-radius: 16px;
-  color: #ffffff;
-  background-color: #0a0a0a;
-  background-image: linear-gradient(135deg, #1c1c1e 0%, #0a0a0a 60%, #000000 100%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 18px 36px -20px rgba(0, 0, 0, 0.5);
+  border-radius: 6px;
+  color: var(--foreground);
+  background-color: var(--panel-strong);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
-.coffee-net-worth { padding: 22px; }
-.dark .coffee-ink-panel,
-.dark .coffee-net-worth {
-  background-color: #000000;
-  background-image: linear-gradient(135deg, #18181a 0%, #0a0a0a 60%, #000000 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-.coffee-net-worth > :first-child { font-weight: 600; letter-spacing: -0.03em; font-size: clamp(1.75rem, 7.8vw, 2.5rem); overflow-wrap: anywhere; }
+.coffee-net-worth { padding: 18px; }
+.coffee-net-worth > :first-child { font-weight: 600; letter-spacing: -0.04em; font-size: clamp(1.75rem, 8vw, 2.25rem); overflow-wrap: anywhere; }
 
+/* Franja de KPIs en computador: una sola pieza partida en celdas, como una
+   barra de cotizaciones. */
+.coffee-kpi-strip {
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: var(--card);
+}
+.coffee-kpi-strip > .coffee-kpi {
+  border-radius: 0;
+  box-shadow: 1px 0 0 var(--border), 0 1px 0 var(--border);
+}
+.coffee-kpi-strip > .coffee-kpi:first-child { background-color: var(--panel-strong); }
+
+/* Encabezado de sección: rótulo en versalitas, como en una terminal. */
+.coffee-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
 
 /* Formularios */
 [data-slot="input"], [data-slot="select-trigger"], textarea {
-  border-radius: 8px;
+  border-radius: 5px;
   background-color: var(--card);
   box-shadow: inset 0 0 0 1px var(--input);
   border-color: transparent;
@@ -304,26 +312,27 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   -webkit-backdrop-filter: none;
   box-shadow: inset 0 0 0 1px var(--border), var(--shadow-lifted);
 }
-[data-slot="dialog-content"] { border-radius: 16px; }
-[data-slot="sheet-content"][data-side="bottom"] { border-radius: 16px 16px 0 0; }
-[data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"] { border-radius: 10px; }
-[data-slot="dialog-overlay"], [data-slot="sheet-overlay"] { background-color: rgba(8, 14, 24, 0.45); }
+[data-slot="dialog-content"] { border-radius: 8px; }
+[data-slot="sheet-content"][data-side="bottom"] { border-radius: 10px 10px 0 0; }
+[data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"] { border-radius: 6px; }
+[data-slot="dialog-overlay"], [data-slot="sheet-overlay"] { background-color: rgba(0, 0, 0, 0.55); }
 
-/* Botones: rectángulos con esquina suave, no píldoras. */
-[data-slot="button"] { border-radius: 8px; }
+/* Botones: rectángulos casi rectos. */
+[data-slot="button"] { border-radius: 5px; }
 
 /* Tablas: cabecera de libro contable. */
-[data-slot="table-head"] { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-foreground); }
+[data-slot="table-head"] { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground); }
 [data-slot="table-row"] { border-color: var(--border); }
-[data-slot="table-cell"] { padding-block: 14px; }
+[data-slot="table-cell"] { padding-block: 11px; }
+[data-slot="table-row"] { border-color: var(--grid-line); }
 
 /* Segmentados: carril gris con la opción activa en blanco. */
-[data-slot="tabs-list"] { border-radius: 8px; padding: 3px; background-color: var(--secondary); }
-[data-slot="tabs-trigger"] { border-radius: 6px; }
-[data-slot="tabs-trigger"][data-state="active"] { box-shadow: 0 1px 2px rgba(11, 21, 38, 0.08), inset 0 0 0 1px var(--border); }
+[data-slot="tabs-list"] { border-radius: 5px; padding: 2px; background-color: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+[data-slot="tabs-trigger"] { border-radius: 3px; font-family: var(--font-mono); font-size: 11.5px; }
+[data-slot="tabs-trigger"][data-state="active"] { box-shadow: none; background-color: var(--accent); }
 
 [data-slot="chart"] { font-family: var(--font-sans); }
-[data-slot="badge"] { border-radius: 6px; }
+[data-slot="badge"] { border-radius: 3px; }
 
 /* El arte de cada tarjeta conserva su color original. */
 @media (max-width: 767px) {

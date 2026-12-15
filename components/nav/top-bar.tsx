@@ -2,14 +2,15 @@
 import { usePathname } from "next/navigation";
 import { Home, ListOrdered, Wallet, Target, BarChart3, LayoutGrid, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
+import { TrmChip } from "./trm-chip";
 
 const SECTIONS: { prefix: string; label: string; icon: LucideIcon }[] = [
-  { prefix: "/historial", label: "Historial", icon: ListOrdered },
+  { prefix: "/historial", label: "Movimientos", icon: ListOrdered },
   { prefix: "/cuentas/suscripciones", label: "Suscripciones", icon: Wallet },
   { prefix: "/cuentas", label: "Cuentas", icon: Wallet },
   { prefix: "/metas", label: "Metas", icon: Target },
   { prefix: "/analisis", label: "Análisis", icon: BarChart3 },
-  { prefix: "/", label: "Overview", icon: Home },
+  { prefix: "/", label: "Inicio", icon: Home },
 ];
 
 function resolveSection(pathname: string) {
@@ -31,13 +32,16 @@ export function TopBar() {
   const Icon = section.icon;
 
   return (
-    <div className="hidden md:flex sticky top-0 z-30 h-14 items-center justify-between gap-4 border-b bg-background/90 px-6 backdrop-blur-md lg:px-8">
-      <div className="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.005em] text-foreground">
-        <Icon className="size-4 text-muted-foreground" />
-        {section.label}
+    <div className="hidden md:flex sticky top-0 z-30 h-12 items-center justify-between gap-4 border-b bg-background/95 px-6 backdrop-blur-md lg:px-8">
+      <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+        <Icon className="size-3.5" />
+        <span>Coffee</span>
+        <span aria-hidden="true">›</span>
+        <span className="font-medium text-foreground">{section.label}</span>
       </div>
-      <div className="flex items-center gap-1">
-        <ThemeToggle />
+      <div className="flex items-center gap-2">
+        <TrmChip />
+        <ThemeToggle className="size-8 rounded-[5px] border bg-card" />
       </div>
     </div>
   );

@@ -6,8 +6,7 @@ import { useExchangeRateStore } from "@/lib/store/exchange-rate";
 import { computeAccountBalance } from "@/lib/finance/net-worth";
 import { daysToMaturity } from "@/lib/finance/fixed-income";
 import { formatSignedMoney } from "@/lib/finance/format";
-import { getColorDef, type AccountColor } from "@/lib/finance/colors";
-import { savingsIcon, savingsSubtitle } from "./savings-face";
+import { ProductMark, savingsSubtitle } from "./savings-face";
 import { cn } from "@/lib/utils";
 import type { Account } from "@/lib/types";
 
@@ -24,7 +23,6 @@ export function ProductRow({ account, className }: { account: Account; className
   // Los productos en dólares se leen en pesos con la TRM del
   // día; el valor original en USD queda debajo, pequeño, como referencia.
   const showInCop = account.currency === "USD" && usdToCop != null;
-  const accent = getColorDef(account.color as AccountColor | undefined).base;
   const type = account.type as "fixed_income" | "investment";
 
   const subtitle = savingsSubtitle(
@@ -49,12 +47,7 @@ export function ProductRow({ account, className }: { account: Account; className
         className,
       )}
     >
-      <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-2xl"
-        style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)`, color: accent }}
-      >
-        {savingsIcon(type, "size-6")}
-      </span>
+      <ProductMark account={account} type={type} size={40} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{account.name}</div>
         <div className="truncate text-xs text-muted-foreground">{subtitle}</div>

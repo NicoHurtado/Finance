@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter } from "next/font/google"
+import { Inter, JetBrains_Mono } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0e15" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0c0d" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -31,9 +31,12 @@ export const viewport: Viewport = {
 // pequeñas y con figuras tabulares reales para los montos.
 const fontSans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-const fontMono = Geist_Mono({
+// Cifras en monoespaciada, como en una terminal de trading: los montos
+// quedan alineados en columna.
+const fontMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-jetbrains",
+  display: "swap",
 })
 
 export default function RootLayout({

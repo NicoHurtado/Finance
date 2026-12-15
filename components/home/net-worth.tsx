@@ -40,16 +40,22 @@ export function NetWorth({
   const negative = total < 0;
   return (
     <div className={bare ? undefined : "coffee-net-worth"}>
+      {!bare && (
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="coffee-label">Patrimonio total</span>
+          <span className="font-mono text-[10px] text-muted-foreground">{currency}</span>
+        </div>
+      )}
       <div
-        className={`${size === "xl" ? "text-4xl" : "text-3xl"} font-bold tabular-nums ${negative ? "text-destructive" : ""}`}
+        className={`${size === "xl" ? "text-[32px]" : "text-[28px]"} font-semibold tracking-[-0.03em] leading-none tabular-nums ${negative ? "text-destructive" : ""}`}
       >
         {negative ? "-" : ""}
         {formatMoney(total, currency)}
       </div>
       <div
-        className={`mt-1 text-sm flex items-center gap-1 ${up ? "text-positive" : "text-destructive"}`}
+        className={`mt-2 w-fit rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] font-medium flex items-center gap-1 ${up ? "text-positive bg-positive/10" : "text-destructive bg-destructive/10"}`}
       >
-        {up ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
+        {up ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
         {formatPct(pct)} este mes
       </div>
       {details && (

@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { formatSignedMoney } from "@/lib/finance/format";
-import type { Currency } from "@/lib/types";
+import { getColorDef, type AccountColor } from "@/lib/finance/colors";
+import { institutionFor } from "@/lib/finance/institutions";
+import type { Account, Currency } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { InstitutionLogo } from "./institution-logo";
 
 /*
  * Iconos de Phosphor Icons (MIT) — https://phosphoricons.com
@@ -44,6 +47,37 @@ export function savingsIcon(type: "fixed_income" | "investment", className?: str
 }
 
 /**
+ * La marca de un producto que no es tarjeta: el logo de su entidad (Trii,
+ * Bancolombia…) cuando lo hay; si no, el ícono del producto en su pastilla.
+ */
+export function ProductMark({
+  account,
+  type,
+  size = 40,
+}: {
+  account: Pick<Account, "institution" | "name" | "color">;
+  type: "fixed_income" | "investment";
+  size?: number;
+}) {
+  if (institutionFor(account)) return <InstitutionLogo account={account} size={size} />;
+  const accent = getColorDef(account.color as AccountColor | undefined).base;
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.max(4, Math.round(size * 0.2)),
+        background: `color-mix(in srgb, ${accent} 16%, transparent)`,
+        color: accent,
+      }}
+    >
+      {savingsIcon(type, "size-[55%]")}
+    </span>
+  );
+}
+
+/**
  * Segunda línea de la ficha: la entidad y, en renta fija, la tasa. La entidad
  * se omite cuando el nombre ya la dice ("Cartera Trii" · Trii).
  */
@@ -75,6 +109,7 @@ export function SavingsFace({
   balance,
   currency,
   accent,
+  institution,
   className,
 }: {
   type: "fixed_income" | "investment";
@@ -84,8 +119,11 @@ export function SavingsFace({
   currency: Currency;
   /** Color elegido para la cuenta: pinta el ícono y tiñe su pastilla. */
   accent: string;
+  /** La entidad: si tiene logo, va en lugar del ícono. */
+  institution?: string;
   className?: string;
 }) {
+  const known = institutionFor({ institution: institution ?? "", name });
   return (
     <div className={cn("w-full space-y-3", className)}>
       <div className="space-y-1 text-foreground">
@@ -99,12 +137,17 @@ export function SavingsFace({
       </div>
 
       <div className="flex aspect-[1010/630] items-center justify-center rounded-xl border border-border/60 bg-card">
-        <span
-          className="flex aspect-square h-[38%] min-h-11 items-center justify-center rounded-2xl"
-          style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)`, color: accent }}
-        >
-          {savingsIcon(type, "h-1/2 w-1/2")}
-        </span>
+        {known ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={known.logo} alt={known.label} className="aspect-square h-[38%] min-h-11 rounded-[8px]" />
+        ) : (
+          <span
+            className="flex aspect-square h-[38%] min-h-11 items-center justify-center rounded-2xl"
+            style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)`, color: accent }}
+          >
+            {savingsIcon(type, "h-1/2 w-1/2")}
+          </span>
+        )}
       </div>
     </div>
   );

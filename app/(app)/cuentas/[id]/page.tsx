@@ -21,9 +21,8 @@ import {
 import { accruedYield, daysToMaturity } from "@/lib/finance/fixed-income";
 import { CardPhoto } from "@/components/accounts/card-photo";
 import { CardFace } from "@/components/accounts/card-face";
-import { savingsIcon, savingsSubtitle } from "@/components/accounts/savings-face";
+import { ProductMark, savingsSubtitle } from "@/components/accounts/savings-face";
 import { resolveCardArt } from "@/lib/finance/card-art";
-import { getColorDef, type AccountColor } from "@/lib/finance/colors";
 import { PayCreditCardDialog } from "@/components/accounts/pay-credit-card-dialog";
 import { FixedIncomeDepositDialog } from "@/components/accounts/fixed-income-deposit-dialog";
 import { TransferToFixedIncomeDialog } from "@/components/accounts/transfer-to-fixed-income-dialog";
@@ -126,7 +125,6 @@ export default function AccountDetailPage({
 
   const art = resolveCardArt(account);
   const isCard = account.type === "debit" || account.type === "credit";
-  const accent = getColorDef(account.color as AccountColor | undefined).base;
 
   const heading =
     account.type === "credit"
@@ -289,12 +287,7 @@ export default function AccountDetailPage({
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <span
-              className="flex size-11 shrink-0 items-center justify-center rounded-2xl"
-              style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)`, color: accent }}
-            >
-              {savingsIcon(account.type, "size-6")}
-            </span>
+            <ProductMark account={account} type={account.type} size={44} />
             <div className="min-w-0">
               <div className="truncate text-[17px] font-semibold tracking-[-0.02em]">{account.name}</div>
               <div className="truncate text-xs text-muted-foreground">{subtitle}</div>

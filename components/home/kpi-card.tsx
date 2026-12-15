@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,8 @@ export function KpiCard({
   valueTone = "neutral",
   href,
   breakdown,
+  leading,
+  className,
 }: {
   label: string;
   value: string;
@@ -23,6 +26,9 @@ export function KpiCard({
   href?: string;
   /** Filas de detalle debajo del valor (p. ej. deuda por tarjeta). */
   breakdown?: { label: string; value: string }[];
+  /** Algo antes del rótulo, p. ej. el logo de la entidad (reemplaza al ícono). */
+  leading?: ReactNode;
+  className?: string;
 }) {
   const valueColor =
     valueTone === "up"
@@ -37,15 +43,17 @@ export function KpiCard({
     <Box
       href={href as string}
       className={cn(
-        "coffee-kpi surface rounded-2xl p-4 flex flex-col gap-4",
+        "coffee-kpi surface p-4 flex flex-col gap-3",
         href && "transition-colors hover:bg-muted/40",
+        className,
       )}
     >
       <div className="flex min-h-9 items-start justify-between gap-2">
-        <span className="text-[13px] font-medium tracking-[-0.01em] text-muted-foreground">
-          {label}
+        <span className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-muted-foreground">
+          {leading}
+          <span className="min-w-0">{label}</span>
         </span>
-        {Icon && <span className="coffee-kpi-icon"><Icon className="size-4" /></span>}
+        {!leading && Icon && <span className="coffee-kpi-icon"><Icon className="size-4" /></span>}
       </div>
       <div className={cn("coffee-kpi-value font-semibold tabular-nums leading-none tracking-[-0.03em]", valueColor)}>
         {value}
