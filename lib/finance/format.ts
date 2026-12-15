@@ -2,6 +2,11 @@ import type { AccountType, Currency, TransactionKind } from "@/lib/types";
 
 const SYMBOL: Record<Currency, string> = { USD: "$", COP: "$" };
 
+/** True when the amount rounds to zero at the currency's precision. */
+function roundsToZero(amount: number, currency: Currency): boolean {
+  return Math.abs(amount) < (currency === "COP" ? 0.5 : 0.005);
+}
+
 export function formatMoney(amount: number, currency: Currency = "USD"): string {
   const abs = Math.abs(amount);
   const formatted = new Intl.NumberFormat("en-US", {
@@ -22,7 +27,7 @@ export function formatSignedMoney(
   amount: number,
   currency: Currency = "USD",
 ): string {
-  return `${amount < 0 ? "-" : ""}${formatMoney(amount, currency)}`;
+  return `${amount < 0 && !roundsToZero(amount, currency) ? "-" : ""}${formatMoney(amount, currency)}`;
 }
 
 /** Credit balances are debt; asset-account balances keep their natural sign. */
@@ -44,4 +49,9 @@ export function signedAmount(kind: TransactionKind, amount: number, currency: Cu
 
 export function formatPct(n: number, digits = 1) {
   return `${n >= 0 ? "+" : ""}${n.toFixed(digits)}%`;
+}
+
+/** Una deuda se muestra con "-" delante; si no hay deuda (0 o residuo), sin signo. */
+export function formatDebt(amount: number, currency: Currency): string {
+  return `${amount > 0 && !roundsToZero(amount, currency) ? "-" : ""}${formatMoneyLabeled(amount, currency)}`;
 }

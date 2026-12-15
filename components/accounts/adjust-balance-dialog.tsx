@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useTransactionsStore } from "@/lib/store/transactions";
-import { formatAccountBalance, formatMoneyLabeled } from "@/lib/finance/format";
+import { formatAccountBalance, formatDebt, formatMoneyLabeled } from "@/lib/finance/format";
 import type { Account, Currency } from "@/lib/types";
 import type { CreditDebts } from "@/lib/finance/credit";
 
@@ -127,7 +127,7 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
             </span>
             <span className="text-base font-bold tabular-nums">
               {account.type === "credit"
-                ? `${currentBalance > 0 ? "-" : ""}${formatMoneyLabeled(currentBalance, currency)}`
+                ? formatDebt(currentBalance, currency)
                 : formatAccountBalance(account.type, currentBalance, account.currency)}
             </span>
           </div>

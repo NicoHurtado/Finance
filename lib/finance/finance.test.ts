@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Account, CreditAccount, FixedIncomeAccount, Transaction } from "../types"
 import { accountBalance, creditDebts, creditTotalDebt, utilizationPct } from "./credit"
 import { fixedIncomeBalance } from "./fixed-income"
-import { formatAccountBalance, formatSignedMoney } from "./format"
+import { formatAccountBalance, formatDebt, formatSignedMoney } from "./format"
 import { netWorth, portfolioTotals, toBaseCurrency } from "./net-worth"
 import { isValidTransferPair, transferDirectionFor } from "./transactions"
 
@@ -292,6 +292,30 @@ describe("transfers", () => {
     expect(totals.debtUsd).toBe(30)
     expect(totals.netWorth).toBe(-620_000)
     expect(utilizationPct(credit, txs, 4_000)).toBeCloseTo(6.2)
+  })
+})
+
+describe("settled USD card debt", () => {
+  it("shows 0, not -US$0.00, when purchases and payments cancel out", () => {
+    const credit = account({
+      id: "credit",
+      type: "credit",
+      initialBalance: 0,
+      creditLimit: 10_000_000,
+      last4: "1234",
+      expDate: "01/30",
+      network: "visa",
+    }) as CreditAccount
+    const txs = [
+      tx({ accountId: credit.id, kind: "expense", amount: 0.1, currency: "USD" }),
+      tx({ accountId: credit.id, kind: "expense", amount: 0.2, currency: "USD" }),
+      tx({ accountId: credit.id, kind: "income", amount: 0.3, currency: "USD" }),
+    ]
+    const debts = creditDebts(credit, txs, new Date("2026-02-01T00:00:00.000Z"))
+    expect(debts.USD).toBe(0)
+    expect(formatDebt(debts.USD, "USD")).toBe("US$0.00")
+    expect(formatDebt(1e-10, "USD")).toBe("US$0.00")
+    expect(formatDebt(20, "USD")).toBe("-US$20.00")
   })
 })
 

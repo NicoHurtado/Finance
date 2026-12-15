@@ -19,6 +19,16 @@ export function txCurrency(
  * sin él se usa la moneda de la cuenta (la deuda "principal"). El balance
  * inicial pertenece siempre a la moneda de la cuenta.
  */
+/**
+ * Redondea a centavos. Sumar y restar decimales (p. ej. US$20,00 comprados y
+ * US$20,00 pagados) deja residuos como 0.0000000001 que se mostraban como
+ * "-US$0.00"; así una deuda saldada queda en 0 exacto (sin "-0").
+ */
+export function roundMoney(amount: number): number {
+  const rounded = Math.round(amount * 100) / 100
+  return rounded === 0 ? 0 : rounded
+}
+
 export function accountBalance(
   account: Account,
   txs: Transaction[],
@@ -55,7 +65,7 @@ export function accountBalance(
     balance += transactionChangesBalance(account.type, tx)
   }
 
-  return balance
+  return roundMoney(balance)
 }
 
 export interface CreditDebts {

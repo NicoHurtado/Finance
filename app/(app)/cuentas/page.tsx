@@ -13,7 +13,7 @@ import {
 import { creditDebts } from "@/lib/finance/credit"
 import {
   formatAccountBalance,
-  formatMoneyLabeled,
+  formatDebt,
   formatSignedMoney,
 } from "@/lib/finance/format"
 import { NetWorth } from "@/components/home/net-worth"
@@ -168,7 +168,7 @@ export default function CuentasPage() {
                       a.currency === "USD" && usdToCop
                         ? formatAccountBalance(a.type, bal / usdToCop, "USD")
                         : usdDebt !== 0
-                          ? `incl. ${usdDebt > 0 ? "-" : ""}${formatMoneyLabeled(usdDebt, "USD")}`
+                          ? `incl. ${formatDebt(usdDebt, "USD")}`
                           : null
                     const meta =
                       a.type === "fixed_income"

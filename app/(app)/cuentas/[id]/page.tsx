@@ -11,7 +11,7 @@ import { useAccountsStore } from "@/lib/store/accounts";
 import { useTransactionsStore } from "@/lib/store/transactions";
 import { useUIStore } from "@/lib/store/ui";
 import { computeAccountBalance, transactionsInCurrency } from "@/lib/finance/net-worth";
-import { formatAccountBalance, formatMoney, formatMoneyLabeled } from "@/lib/finance/format";
+import { formatAccountBalance, formatDebt, formatMoney, formatMoneyLabeled } from "@/lib/finance/format";
 import {
   utilizationPct,
   availableCredit,
@@ -427,8 +427,7 @@ function CreditDebtsHeadline({
   usdToCop: number | null;
   payments: PaymentByCurrency[];
 }) {
-  const signed = (amount: number, currency: Currency) =>
-    `${amount > 0 ? "-" : ""}${formatMoneyLabeled(amount, currency)}`;
+  const signed = (amount: number, currency: Currency) => formatDebt(amount, currency);
   const usdInCop = usdToCop ? debts.USD * usdToCop : null;
 
   return (
@@ -454,7 +453,7 @@ function CreditDebtsHeadline({
               {currency === "USD" && (
                 <div className="mt-1.5 text-xs text-muted-foreground tabular-nums">
                   {usdInCop != null
-                    ? `≈ ${usdInCop > 0 ? "-" : ""}${formatMoney(usdInCop, "COP")} COP`
+                    ? `≈ ${formatDebt(usdInCop, "COP")} COP`
                     : "TRM no disponible"}
                 </div>
               )}
@@ -485,8 +484,7 @@ function CreditDebtsHeadline({
             generalDebt > 0 && "text-destructive",
           )}
         >
-          {generalDebt > 0 ? "-" : ""}
-          {formatMoney(generalDebt, "COP")}
+          {formatDebt(generalDebt, "COP")}
         </div>
       </div>
     </div>
