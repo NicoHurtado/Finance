@@ -14,14 +14,14 @@ function Progress({
     <ProgressPrimitive.Root
       data-slot="progress"
       className={cn(
-        "relative flex h-0.5 w-full items-center overflow-x-hidden rounded-full bg-muted ring-1 ring-inset ring-border",
+        "relative flex h-0.5 w-full items-center overflow-x-hidden rounded-full bg-muted ring-1 ring-border ring-inset",
         className
       )}
       {...props}
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="size-full flex-1 transition-all rounded-full"
+        className="size-full flex-1 rounded-full transition-all"
         style={{
           transform: `translateX(-${100 - (value || 0)}%)`,
           background: "var(--progress-color, var(--primary))",

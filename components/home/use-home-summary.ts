@@ -22,8 +22,17 @@ import {
   transactionAmountInBase,
 } from "@/lib/finance/net-worth"
 import { creditDebts, creditTotalDebt } from "@/lib/finance/credit"
-import { formatDebt, formatMoney, formatMoneyLabeled } from "@/lib/finance/format"
-import { isFixedWidget, resolveWidgets, widgetAccountId, type WidgetId } from "@/lib/finance/home-widgets"
+import {
+  formatDebt,
+  formatMoney,
+  formatMoneyLabeled,
+} from "@/lib/finance/format"
+import {
+  isFixedWidget,
+  resolveWidgets,
+  widgetAccountId,
+  type WidgetId,
+} from "@/lib/finance/home-widgets"
 import type { Account, Transaction } from "@/lib/types"
 
 export interface SummaryWidget {
@@ -50,7 +59,11 @@ function accountSummary(
   usdToCop: number | null
 ): Omit<SummaryWidget, "id" | "fixed"> {
   const href = `/cuentas/${account.id}`
-  const logo = { institution: account.institution, name: account.name, color: account.color }
+  const logo = {
+    institution: account.institution,
+    name: account.name,
+    color: account.color,
+  }
   const institution = account.institution.trim() || account.name
 
   if (account.type === "credit") {
@@ -59,7 +72,10 @@ function accountSummary(
     return {
       label: account.name,
       value: formatDebt(total, "COP"),
-      detail: [`Crédito · ${institution}`, debts.USD > 0 ? `incluye ${formatMoneyLabeled(debts.USD, "USD")}` : ""]
+      detail: [
+        `Crédito · ${institution}`,
+        debts.USD > 0 ? `incluye ${formatMoneyLabeled(debts.USD, "USD")}` : "",
+      ]
         .filter(Boolean)
         .join(" · "),
       valueTone: total > 0.5 ? "down" : "neutral",
@@ -90,8 +106,10 @@ function accountSummary(
   }
 
   const parts: string[] = []
-  if (account.name.trim().toLowerCase() !== institution.toLowerCase()) parts.push(institution)
-  if (account.type === "fixed_income" && account.annualRate) parts.push(`${account.annualRate}% E.A.`)
+  if (account.name.trim().toLowerCase() !== institution.toLowerCase())
+    parts.push(institution)
+  if (account.type === "fixed_income" && account.annualRate)
+    parts.push(`${account.annualRate}% E.A.`)
   if (account.type === "debit") parts.unshift("Débito")
   if (account.currency === "USD") parts.push(formatMoneyLabeled(balance, "USD"))
   return {
@@ -127,11 +145,20 @@ export function useHomeSummary() {
       if (occurredAt <= past) pastTransactions.push(t)
       if (occurredAt < monthStart) continue
       if (t.kind === "expense") expense += transactionAmountInBase(t, usdToCop)
-      else if (t.kind === "income") income += transactionAmountInBase(t, usdToCop)
+      else if (t.kind === "income")
+        income += transactionAmountInBase(t, usdToCop)
     }
     const current = portfolioTotals(accounts, txs, now, usdToCop)
-    const previous = portfolioTotals(accounts, pastTransactions, past, usdToCop).netWorth
-    const pct = previous === 0 ? 0 : ((current.netWorth - previous) / Math.abs(previous)) * 100
+    const previous = portfolioTotals(
+      accounts,
+      pastTransactions,
+      past,
+      usdToCop
+    ).netWorth
+    const pct =
+      previous === 0
+        ? 0
+        : ((current.netWorth - previous) / Math.abs(previous)) * 100
 
     const grouped = groupTransactionsByAccount(txs)
     const byId = new Map(accounts.map((a) => [a.id, a]))
@@ -141,7 +168,10 @@ export function useHomeSummary() {
       .filter((a) => a.type === "credit")
       .map((a) => ({
         name: a.name,
-        amount: creditTotalDebt(creditDebts(a, grouped.get(a.id) ?? [], now), usdToCop),
+        amount: creditTotalDebt(
+          creditDebts(a, grouped.get(a.id) ?? [], now),
+          usdToCop
+        ),
       }))
       .filter((d) => d.amount > 0.5)
       .sort((a, b) => b.amount - a.amount)
@@ -172,7 +202,10 @@ export function useHomeSummary() {
               : `Pago del mes ${formatMoney(current.nextPayment, "COP")}`,
         breakdown:
           debtPlaces.length > 1
-            ? debtPlaces.map((d) => ({ label: d.name, value: formatDebt(d.amount, "COP") }))
+            ? debtPlaces.map((d) => ({
+                label: d.name,
+                value: formatDebt(d.amount, "COP"),
+              }))
             : undefined,
       },
     }
@@ -183,7 +216,11 @@ export function useHomeSummary() {
       if (accountId) {
         const account = byId.get(accountId)
         if (!account) continue
-        widgets.push({ id, fixed: false, ...accountSummary(account, grouped.get(account.id) ?? [], usdToCop) })
+        widgets.push({
+          id,
+          fixed: false,
+          ...accountSummary(account, grouped.get(account.id) ?? [], usdToCop),
+        })
       } else if (isFixedWidget(id)) {
         widgets.push({ id, fixed: true, ...fixed[id] })
       }

@@ -1,15 +1,15 @@
-import type { FixedIncomeAccount, Transaction } from "@/lib/types";
+import type { FixedIncomeAccount, Transaction } from "@/lib/types"
 
-const DAY_MS = 1000 * 60 * 60 * 24;
+const DAY_MS = 1000 * 60 * 60 * 24
 
 function daysBetween(a: Date, b: Date): number {
-  return Math.max(0, (b.getTime() - a.getTime()) / DAY_MS);
+  return Math.max(0, (b.getTime() - a.getTime()) / DAY_MS)
 }
 
 /** Un flujo de capital con signo: aporta (+) o retira (−) en una fecha. */
 interface Contribution {
-  date: Date;
-  amount: number;
+  date: Date
+  amount: number
 }
 
 /**
@@ -24,23 +24,23 @@ interface Contribution {
  */
 function contributions(
   account: FixedIncomeAccount,
-  txs: Transaction[],
+  txs: Transaction[]
 ): Contribution[] {
   const list: Contribution[] = [
     { date: new Date(account.startDate), amount: account.initialBalance },
-  ];
+  ]
   for (const t of txs) {
-    if (t.accountId !== account.id) continue;
-    const date = new Date(t.occurredAt);
-    const amount = Math.abs(t.amount);
-    if (t.kind === "income") list.push({ date, amount });
+    if (t.accountId !== account.id) continue
+    const date = new Date(t.occurredAt)
+    const amount = Math.abs(t.amount)
+    if (t.kind === "income") list.push({ date, amount })
     else if (t.kind === "transfer")
-      list.push({ date, amount: t.direction === "in" ? amount : -amount });
-    else if (t.kind === "expense") list.push({ date, amount: -amount });
+      list.push({ date, amount: t.direction === "in" ? amount : -amount })
+    else if (t.kind === "expense") list.push({ date, amount: -amount })
     // Los "adjustment" antiguos (snapshots absolutos) se ignoran: quedaron
     // reemplazados por flujos con signo.
   }
-  return list;
+  return list
 }
 
 /**
@@ -50,38 +50,38 @@ function contributions(
 export function fixedIncomeBalance(
   account: FixedIncomeAccount,
   txs: Transaction[],
-  now: Date = new Date(),
+  now: Date = new Date()
 ): number {
-  const r = account.annualRate / 100;
+  const r = account.annualRate / 100
   return contributions(account, txs).reduce((sum, c) => {
-    if (c.date > now) return sum;
-    const days = daysBetween(c.date, now);
-    return sum + c.amount * Math.pow(1 + r, days / 365);
-  }, 0);
+    if (c.date > now) return sum
+    const days = daysBetween(c.date, now)
+    return sum + c.amount * Math.pow(1 + r, days / 365)
+  }, 0)
 }
 
 /** Capital neto aportado, sin intereses: inicial + depósitos − retiros. */
 export function netContributions(
   account: FixedIncomeAccount,
-  txs: Transaction[],
+  txs: Transaction[]
 ): number {
-  return contributions(account, txs).reduce((sum, c) => sum + c.amount, 0);
+  return contributions(account, txs).reduce((sum, c) => sum + c.amount, 0)
 }
 
 /** Rendimiento acumulado desde la creación: balance actual − capital aportado. */
 export function accruedYield(
   account: FixedIncomeAccount,
   txs: Transaction[],
-  now: Date = new Date(),
+  now: Date = new Date()
 ): number {
-  return fixedIncomeBalance(account, txs, now) - netContributions(account, txs);
+  return fixedIncomeBalance(account, txs, now) - netContributions(account, txs)
 }
 
 export function daysToMaturity(
   account: FixedIncomeAccount,
-  now: Date = new Date(),
+  now: Date = new Date()
 ): number | null {
-  if (!account.maturityDate) return null;
-  const mat = new Date(account.maturityDate);
-  return Math.max(0, Math.ceil(daysBetween(now, mat)));
+  if (!account.maturityDate) return null
+  const mat = new Date(account.maturityDate)
+  return Math.max(0, Math.ceil(daysBetween(now, mat)))
 }

@@ -1,9 +1,17 @@
-"use client";
-import { usePathname } from "next/navigation";
-import { Home, ListOrdered, Wallet, Target, BarChart3, LayoutGrid, type LucideIcon } from "lucide-react";
-import { ThemeToggle } from "./theme-toggle";
-import { TrmChip } from "./trm-chip";
-import { useSettingsStore } from "@/lib/store/settings";
+"use client"
+import { usePathname } from "next/navigation"
+import {
+  Home,
+  ListOrdered,
+  Wallet,
+  Target,
+  BarChart3,
+  LayoutGrid,
+  type LucideIcon,
+} from "lucide-react"
+import { ThemeToggle } from "./theme-toggle"
+import { TrmChip } from "./trm-chip"
+import { useSettingsStore } from "@/lib/store/settings"
 
 const SECTIONS: { prefix: string; label: string; icon: LucideIcon }[] = [
   { prefix: "/historial", label: "Movimientos", icon: ListOrdered },
@@ -12,13 +20,14 @@ const SECTIONS: { prefix: string; label: string; icon: LucideIcon }[] = [
   { prefix: "/metas", label: "Metas", icon: Target },
   { prefix: "/analisis", label: "Análisis", icon: BarChart3 },
   { prefix: "/", label: "Inicio", icon: Home },
-];
+]
 
 function resolveSection(pathname: string) {
   return (
-    SECTIONS.find((s) => (s.prefix === "/" ? pathname === "/" : pathname.startsWith(s.prefix))) ??
-    { label: "Inicio", icon: LayoutGrid }
-  );
+    SECTIONS.find((s) =>
+      s.prefix === "/" ? pathname === "/" : pathname.startsWith(s.prefix)
+    ) ?? { label: "Inicio", icon: LayoutGrid }
+  )
 }
 
 /**
@@ -28,13 +37,13 @@ function resolveSection(pathname: string) {
  * at the top of its own scroll container.
  */
 export function TopBar() {
-  const pathname = usePathname();
-  const section = resolveSection(pathname);
-  const Icon = section.icon;
-  const userName = useSettingsStore((s) => s.userName);
+  const pathname = usePathname()
+  const section = resolveSection(pathname)
+  const Icon = section.icon
+  const userName = useSettingsStore((s) => s.userName)
 
   return (
-    <div className="hidden md:flex sticky top-0 z-30 h-12 items-center justify-between gap-4 border-b bg-background/95 px-6 backdrop-blur-md lg:px-8">
+    <div className="sticky top-0 z-30 hidden h-12 items-center justify-between gap-4 border-b bg-background/95 px-6 backdrop-blur-md md:flex lg:px-8">
       <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
         <Icon className="size-3.5" />
         {userName.trim() && (
@@ -50,5 +59,5 @@ export function TopBar() {
         <ThemeToggle className="size-8 rounded-[5px] border bg-card" />
       </div>
     </div>
-  );
+  )
 }

@@ -17,7 +17,10 @@ export function TrmChip({ className }: { className?: string }) {
     >
       <span className="text-muted-foreground">USD/COP</span>
       <span className="font-mono font-medium tabular-nums">
-        {usdToCop.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        {usdToCop.toLocaleString("es-CO", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
       </span>
       {trmDate && (
         <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">

@@ -1,6 +1,6 @@
-"use client";
-import { useAccountsStore } from "@/lib/store/accounts";
-import { AccountCard } from "./account-card";
+"use client"
+import { useAccountsStore } from "@/lib/store/accounts"
+import { AccountCard } from "./account-card"
 
 /**
  * Carrusel de cuentas en celular. El anclaje es obligatorio y por tarjeta:
@@ -9,13 +9,15 @@ import { AccountCard } from "./account-card";
  * avanza de a una, y si se suelta a medias vuelve a la más cercana.
  */
 export function AccountsSlider() {
-  const all = useAccountsStore((s) => s.activeAccounts);
-  const visible = all.filter((a) => a.showOnHome !== false);
-  const accounts = visible.filter((a) => a.type === "debit" || a.type === "credit");
+  const all = useAccountsStore((s) => s.activeAccounts)
+  const visible = all.filter((a) => a.showOnHome !== false)
+  const accounts = visible.filter(
+    (a) => a.type === "debit" || a.type === "credit"
+  )
 
   // Sin tarjetas pero con productos, el carrusel simplemente no aparece: la
   // lista de productos que va debajo ya muestra lo que hay.
-  if (accounts.length === 0 && visible.length > 0) return null;
+  if (accounts.length === 0 && visible.length > 0) return null
 
   if (accounts.length === 0) {
     return (
@@ -24,20 +26,20 @@ export function AccountsSlider() {
           ? "No hay tarjetas visibles. Usa Organizar para mostrarlas aquí."
           : "Crea tu primera cuenta para empezar."}
       </div>
-    );
+    )
   }
   return (
-    <div className="relative w-screen left-1/2 -translate-x-1/2">
+    <div className="relative left-1/2 w-screen -translate-x-1/2">
       <div
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-3 md:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 md:px-8 [&::-webkit-scrollbar]:hidden"
         style={{ scrollBehavior: "smooth" }}
       >
         {accounts.map((a) => (
-          <div key={a.id} className="snap-start shrink-0">
+          <div key={a.id} className="shrink-0 snap-start">
             <AccountCard account={a} />
           </div>
         ))}
       </div>
     </div>
-  );
+  )
 }

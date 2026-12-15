@@ -22,7 +22,8 @@ export function isWidgetId(id: unknown): id is WidgetId {
   )
 }
 
-export const accountWidget = (accountId: string): WidgetId => `account:${accountId}`
+export const accountWidget = (accountId: string): WidgetId =>
+  `account:${accountId}`
 
 export function widgetAccountId(id: string): string | null {
   return id.startsWith("account:") ? id.slice("account:".length) : null
@@ -33,12 +34,23 @@ export function widgetAccountId(id: string): string | null {
  * que tenga (bolsa y renta fija) y luego las fijas. Se descartan las de cuentas que
  * ya no existen o están inactivas, y las fijas nunca faltan.
  */
-export function resolveWidgets(saved: readonly string[] | undefined, accounts: Account[]): WidgetId[] {
-  const active = new Set(accounts.filter((a) => a.active !== false).map((a) => a.id))
+export function resolveWidgets(
+  saved: readonly string[] | undefined,
+  accounts: Account[]
+): WidgetId[] {
+  const active = new Set(
+    accounts.filter((a) => a.active !== false).map((a) => a.id)
+  )
   const base: readonly string[] = saved ?? [
     ...accounts
-      .filter((a) => a.active !== false && (a.type === "investment" || a.type === "fixed_income"))
-      .sort((a, b) => (a.type === b.type ? 0 : a.type === "investment" ? -1 : 1))
+      .filter(
+        (a) =>
+          a.active !== false &&
+          (a.type === "investment" || a.type === "fixed_income")
+      )
+      .sort((a, b) =>
+        a.type === b.type ? 0 : a.type === "investment" ? -1 : 1
+      )
       .map((a) => accountWidget(a.id)),
     ...FIXED_WIDGETS,
   ]

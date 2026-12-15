@@ -1,8 +1,8 @@
-"use client";
-import { useMemo, useState } from "react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+"use client"
+import { useMemo, useState } from "react"
+import { format } from "date-fns"
+import { es } from "date-fns/locale"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import {
   Table,
   TableBody,
@@ -10,65 +10,65 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+} from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { getCategoryIcon } from "@/lib/finance/categories";
-import { signedAmount } from "@/lib/finance/format";
-import { useAccountsStore } from "@/lib/store/accounts";
-import { cn } from "@/lib/utils";
-import type { Currency, Transaction } from "@/lib/types";
-import { TransactionEditDialog } from "./transaction-edit-dialog";
+} from "@/components/ui/select"
+import { getCategoryIcon } from "@/lib/finance/categories"
+import { signedAmount } from "@/lib/finance/format"
+import { useAccountsStore } from "@/lib/store/accounts"
+import { cn } from "@/lib/utils"
+import type { Currency, Transaction } from "@/lib/types"
+import { TransactionEditDialog } from "./transaction-edit-dialog"
 
-const PAGE_SIZES = [10, 25, 50, 100];
+const PAGE_SIZES = [10, 25, 50, 100]
 
 export function TransactionsTable({
   txs,
   currency = "USD",
 }: {
-  txs: Transaction[];
-  currency?: Currency;
+  txs: Transaction[]
+  currency?: Currency
 }) {
-  const accounts = useAccountsStore((s) => s.activeAccounts);
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(25);
-  const [editing, setEditing] = useState<Transaction | null>(null);
+  const accounts = useAccountsStore((s) => s.activeAccounts)
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const [editing, setEditing] = useState<Transaction | null>(null)
 
   const sorted = useMemo(
     () =>
       [...txs].sort(
-        (a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt),
+        (a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt)
       ),
-    [txs],
-  );
+    [txs]
+  )
 
-  const total = sorted.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const safePage = Math.min(page, totalPages - 1);
-  const start = safePage * pageSize;
-  const end = Math.min(start + pageSize, total);
-  const slice = sorted.slice(start, end);
+  const total = sorted.length
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages - 1)
+  const start = safePage * pageSize
+  const end = Math.min(start + pageSize, total)
+  const slice = sorted.slice(start, end)
 
   const accountName = (id: string) =>
-    accounts.find((a) => a.id === id)?.name ?? "—";
+    accounts.find((a) => a.id === id)?.name ?? "—"
 
   if (total === 0) {
     return (
-      <div className="text-sm text-muted-foreground py-12 text-center">
+      <div className="py-12 text-center text-sm text-muted-foreground">
         Sin transacciones en este rango.
       </div>
-    );
+    )
   }
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border overflow-hidden">
+      <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/30 hover:bg-muted/30">
@@ -81,15 +81,15 @@ export function TransactionsTable({
           </TableHeader>
           <TableBody>
             {slice.map((t) => {
-              const Icon = getCategoryIcon(t.category);
-              const isExpense = t.kind === "expense";
-              const isIncome = t.kind === "income";
+              const Icon = getCategoryIcon(t.category)
+              const isExpense = t.kind === "expense"
+              const isIncome = t.kind === "income"
               // Pago de tarjeta (transfer "out" en cuenta de crédito) → verde.
               const isCardPayment =
                 t.kind === "transfer" &&
                 t.direction !== "in" &&
-                accounts.find((a) => a.id === t.accountId)?.type === "credit";
-              const d = new Date(t.occurredAt);
+                accounts.find((a) => a.id === t.accountId)?.type === "credit"
+              const d = new Date(t.occurredAt)
               return (
                 <TableRow
                   key={t.id}
@@ -102,7 +102,7 @@ export function TransactionsTable({
                       {format(d, "HH:mm")}
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium truncate max-w-[280px]">
+                  <TableCell className="max-w-[280px] truncate font-medium">
                     {t.description || t.category}
                   </TableCell>
                   <TableCell>
@@ -111,7 +111,7 @@ export function TransactionsTable({
                       {t.category}
                     </div>
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground truncate max-w-[160px]">
+                  <TableCell className="max-w-[160px] truncate text-xs text-muted-foreground">
                     {accountName(t.accountId)}
                   </TableCell>
                   <TableCell
@@ -119,13 +119,15 @@ export function TransactionsTable({
                       "text-right text-sm font-semibold tabular-nums",
                       isExpense && "text-destructive",
                       (isIncome || isCardPayment) && "text-positive",
-                      t.kind === "transfer" && !isCardPayment && "text-foreground",
+                      t.kind === "transfer" &&
+                        !isCardPayment &&
+                        "text-foreground"
                     )}
                   >
                     {signedAmount(t.kind, t.amount, t.currency ?? currency)}
                   </TableCell>
                 </TableRow>
-              );
+              )
             })}
           </TableBody>
         </Table>
@@ -137,8 +139,8 @@ export function TransactionsTable({
           <Select
             value={String(pageSize)}
             onValueChange={(v) => {
-              setPageSize(Number(v));
-              setPage(0);
+              setPageSize(Number(v))
+              setPage(0)
             }}
           >
             <SelectTrigger className="h-8 w-[72px]">
@@ -187,5 +189,5 @@ export function TransactionsTable({
         onOpenChange={(o) => !o && setEditing(null)}
       />
     </div>
-  );
+  )
 }

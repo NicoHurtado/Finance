@@ -129,7 +129,11 @@ export function portfolioTotals(
     if (account.type === "credit") {
       // Cada moneda es una deuda distinta (con su saldo a favor y sus cuotas).
       for (const currency of accountCurrencies(account)) {
-        const txsInCurrency = transactionsInCurrency(account, accountTxs, currency)
+        const txsInCurrency = transactionsInCurrency(
+          account,
+          accountTxs,
+          currency
+        )
         const balance = accountBalance(account, txsInCurrency, now, currency)
         const balanceCop = toBaseCurrency(balance, currency, usdToCop)
         net -= balanceCop
@@ -211,11 +215,22 @@ export function investmentProducts(
   return accounts
     .filter(
       (a): a is InvestmentProduct["account"] =>
-        a.active !== false && (a.type === "investment" || a.type === "fixed_income")
+        a.active !== false &&
+        (a.type === "investment" || a.type === "fixed_income")
     )
-    .sort((a, b) => rank(a) - rank(b) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .sort(
+      (a, b) => rank(a) - rank(b) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+    )
     .map((account) => {
-      const balance = computeAccountBalance(account, grouped.get(account.id) ?? [], now)
-      return { account, balance, valueCop: toBaseCurrency(balance, account.currency, usdToCop) }
+      const balance = computeAccountBalance(
+        account,
+        grouped.get(account.id) ?? [],
+        now
+      )
+      return {
+        account,
+        balance,
+        valueCop: toBaseCurrency(balance, account.currency, usdToCop),
+      }
     })
 }

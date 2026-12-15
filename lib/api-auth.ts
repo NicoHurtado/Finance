@@ -1,6 +1,6 @@
-import "server-only";
-import { NextResponse } from "next/server";
-import { getSession } from "./session";
+import "server-only"
+import { NextResponse } from "next/server"
+import { getSession } from "./session"
 
 /**
  * Returns the authenticated user's id, or a 401 response to return early.
@@ -10,9 +10,9 @@ import { getSession } from "./session";
  *   const uid = auth;
  */
 export async function requireUid(): Promise<string | NextResponse> {
-  const session = await getSession();
+  const session = await getSession()
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-  return session.uid;
+  return session.uid
 }

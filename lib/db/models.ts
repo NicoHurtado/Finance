@@ -1,4 +1,4 @@
-import type { Account, Currency, Subscription, Transaction } from "@/lib/types";
+import type { Account, Currency, Subscription, Transaction } from "@/lib/types"
 
 /**
  * Modelo de datos en MongoDB (base `MONGODB_DB`, por defecto "financepro").
@@ -28,27 +28,27 @@ import type { Account, Currency, Subscription, Transaction } from "@/lib/types";
  * datos viejos está en scripts/db-maintenance.mjs.
  */
 
-export type Owned<T> = T & { userId: string };
+export type Owned<T> = T & { userId: string }
 
-export type AccountDoc = Owned<Account>;
-export type TransactionDoc = Owned<Transaction>;
-export type SubscriptionDoc = Owned<Subscription>;
+export type AccountDoc = Owned<Account>
+export type TransactionDoc = Owned<Transaction>
+export type SubscriptionDoc = Owned<Subscription>
 
 export interface Preferences {
-  defaultCurrency?: Currency;
-  lastUsedAccountId?: string;
+  defaultCurrency?: Currency
+  lastUsedAccountId?: string
   /** Casillas del resumen del inicio, en orden (ver lib/finance/home-widgets). */
-  homeWidgets?: string[];
+  homeWidgets?: string[]
 }
 
 /** An SMS the app could not turn into a movement, kept for the user to review. */
 export interface PendingSms {
-  id: string;
-  text: string;
-  receivedAt: string;
-  reason: string;
+  id: string
+  text: string
+  receivedAt: string
+  reason: string
   /** Last 4 digits read from the SMS, so the UI can offer to map them. */
-  last4?: string;
+  last4?: string
 }
 
 /**
@@ -56,37 +56,37 @@ export interface PendingSms {
  * SHA-256 del token: el token en claro se muestra una vez al crearlo.
  */
 export interface BankSmsDoc {
-  tokenHash?: string;
-  tokenCreatedAt?: string;
+  tokenHash?: string
+  tokenCreatedAt?: string
   /** "1234" (last 4 digits in the SMS) or "AHORROS" → accountId. */
-  accountMap?: Record<string, string>;
+  accountMap?: Record<string, string>
   /** Products seen in incoming SMS (or typed by the user), so the UI can map them. */
-  seenProducts?: string[];
-  lastEventAt?: string;
-  pending?: PendingSms[];
+  seenProducts?: string[]
+  lastEventAt?: string
+  pending?: PendingSms[]
 }
 
 export interface UserDoc {
-  id: string;
+  id: string
   /** Único, en minúsculas. */
-  username: string;
-  name?: string;
-  passwordHash: string;
-  createdAt?: string;
-  preferences?: Preferences;
-  bankSms?: BankSmsDoc;
+  username: string
+  name?: string
+  passwordHash: string
+  createdAt?: string
+  preferences?: Preferences
+  bankSms?: BankSmsDoc
 }
 
 export interface CategoryDoc {
-  name: string;
-  color: string;
+  name: string
+  color: string
 }
 
 export interface SmsEventDoc {
-  userId: string;
+  userId: string
   /** Texto normalizado del SMS (ver smsFingerprint). */
-  fingerprint: string;
-  transactionIds: string[];
+  fingerprint: string
+  transactionIds: string[]
   /** Date (no texto) para que el índice TTL lo expire. */
-  createdAt: Date;
+  createdAt: Date
 }

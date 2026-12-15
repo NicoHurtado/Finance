@@ -1,4 +1,4 @@
-import type { Transaction } from "@/lib/types";
+import type { Transaction } from "@/lib/types"
 
 /**
  * Un traslado son dos transacciones (salida + entrada) ligadas por
@@ -10,16 +10,16 @@ import type { Transaction } from "@/lib/types";
  * propia pata, que sí debe mostrarse.
  */
 export function collapseTransferPairs(txs: Transaction[]): Transaction[] {
-  const seen = new Set<string>();
-  const out: Transaction[] = [];
+  const seen = new Set<string>()
+  const out: Transaction[] = []
   // Primera pasada: quedarnos con la pata "out" de cada par.
   for (const t of txs) {
     if (t.kind === "transfer" && t.transferPairId) {
-      if (t.direction === "in") continue; // se representa con la pata "out"
-      if (seen.has(t.transferPairId)) continue;
-      seen.add(t.transferPairId);
+      if (t.direction === "in") continue // se representa con la pata "out"
+      if (seen.has(t.transferPairId)) continue
+      seen.add(t.transferPairId)
     }
-    out.push(t);
+    out.push(t)
   }
   // Segunda pasada: pares cuya pata "out" no está en este conjunto
   // (p.ej. filtrada por periodo) — rescatar la "in" para no perderlos.
@@ -30,10 +30,10 @@ export function collapseTransferPairs(txs: Transaction[]): Transaction[] {
       t.direction === "in" &&
       !seen.has(t.transferPairId)
     ) {
-      seen.add(t.transferPairId);
-      out.push(t);
+      seen.add(t.transferPairId)
+      out.push(t)
     }
   }
   // Mantener el orden original (por fecha) tras los rescates.
-  return out.sort((a, b) => txs.indexOf(a) - txs.indexOf(b));
+  return out.sort((a, b) => txs.indexOf(a) - txs.indexOf(b))
 }

@@ -8,13 +8,23 @@ export interface Institution {
 }
 
 const KNOWN: { match: RegExp; inst: Institution }[] = [
-  { match: /\btrii\b/i, inst: { key: "trii", label: "Trii", logo: "/logos/trii.svg" } },
+  {
+    match: /\btrii\b/i,
+    inst: { key: "trii", label: "Trii", logo: "/logos/trii.svg" },
+  },
   {
     // La Fiducuenta y las tarjetas de Bancolombia llevan el logo del banco.
     match: /bancolombia|fiducuenta/i,
-    inst: { key: "bancolombia", label: "Bancolombia", logo: "/logos/bancolombia.svg" },
+    inst: {
+      key: "bancolombia",
+      label: "Bancolombia",
+      logo: "/logos/bancolombia.svg",
+    },
   },
-  { match: /\bnu\b|nubank/i, inst: { key: "nu", label: "Nu", logo: "/logos/nu.svg" } },
+  {
+    match: /\bnu\b|nubank/i,
+    inst: { key: "nu", label: "Nu", logo: "/logos/nu.svg" },
+  },
 ]
 
 /** La entidad de una cuenta según su institución (o, si no, su nombre). */

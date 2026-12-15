@@ -60,13 +60,17 @@ export function parseAmount(value: string): number | null {
     const tail = parts[parts.length - 1]
     // "45.900" / "1,250,000" → thousands. "12,50" / "40000.00" → decimals.
     const isThousands = parts.length > 2 || tail.length === 3
-    normalized = isThousands ? parts.join("") : `${parts.slice(0, -1).join("")}.${tail}`
+    normalized = isThousands
+      ? parts.join("")
+      : `${parts.slice(0, -1).join("")}.${tail}`
   } else {
     normalized = cleaned
   }
 
   const amount = Number(normalized)
-  return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : null
+  return Number.isFinite(amount) && amount > 0
+    ? Math.round(amount * 100) / 100
+    : null
 }
 
 export function normalizeKey(value: string): string {
@@ -88,10 +92,14 @@ const COLOMBIA_OFFSET_HOURS = 5
 
 function parseDate(text: string): string | null {
   // "2026/11/06 07:31:05" (year first), "30/10/2026 a las 18:58", "02/11/26 a las 07:51" or "15/12/2026 08:20:39".
-  const iso = text.match(/\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/)
+  const iso = text.match(
+    /\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/
+  )
   const m = iso
     ? [iso[0], iso[3], iso[2], iso[1], iso[4], iso[5]]
-    : text.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s*,?\s*(?:a\s+las\s+)?(\d{1,2}):(\d{2}))?/i)
+    : text.match(
+        /(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s*,?\s*(?:a\s+las\s+)?(\d{1,2}):(\d{2}))?/i
+      )
   if (!m) return null
   const day = Number(m[1])
   const month = Number(m[2])
@@ -99,22 +107,40 @@ function parseDate(text: string): string | null {
   if (year < 100) year += 2000
   const hour = m[4] ? Number(m[4]) : 12
   const minute = m[5] ? Number(m[5]) : 0
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null
-  const date = new Date(Date.UTC(year, month - 1, day, hour + COLOMBIA_OFFSET_HOURS, minute))
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59
+  )
+    return null
+  const date = new Date(
+    Date.UTC(year, month - 1, day, hour + COLOMBIA_OFFSET_HOURS, minute)
+  )
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
 const MONEY = String.raw`(?:COP|USD|US\$|\$)\s?[\d][\d.,]*`
 
 function clean(value: string | undefined): string | undefined {
-  const v = value?.replace(/\s+/g, " ").replace(/[.,;:]+$/, "").trim()
+  const v = value
+    ?.replace(/\s+/g, " ")
+    .replace(/[.,;:]+$/, "")
+    .trim()
   return v ? v : undefined
 }
 
 function title(value: string): string {
   // "PLURAL EXPRESS" → "Plural Express"; keeps llaves like "@mariana5071".
   if (value.startsWith("@") || /\d{5,}/.test(value)) return value
-  return value.toLowerCase().replace(/(^|[\s(/-])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase())
+  return value
+    .toLowerCase()
+    .replace(
+      /(^|[\s(/-])(\p{L})/gu,
+      (_, sep: string, ch: string) => sep + ch.toUpperCase()
+    )
 }
 
 function last4(digits: string): string {
@@ -125,8 +151,14 @@ function last4(digits: string): string {
  * Reads a Bancolombia SMS. Returns null when it is not a movement the app
  * understands (OTP codes, marketing, unknown formats…).
  */
-export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | null {
-  const text = raw.replace(/\s+/g, " ").replace(/^\s*Bancolombia\s*:\s*/i, "").trim()
+export function parseBankSms(
+  raw: string,
+  now: Date = new Date()
+): ParsedSms | null {
+  const text = raw
+    .replace(/\s+/g, " ")
+    .replace(/^\s*Bancolombia\s*:\s*/i, "")
+    .trim()
   const lower = normalizeKey(text)
 
   const moneyMatch = text.match(new RegExp(MONEY, "i"))
@@ -143,7 +175,9 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
   // The user's own product: "con tu T.Cred *8761", "desde tu cuenta *0560",
   // "desde tu producto 0560" (PSE payments write the number without "*")…
   const ownMatch =
-    text.match(/\btu\s+(?:T\.?\s?(?:Cred|Deb)\w*\.?|tarjeta(?:\s+\w+)?|cuenta(?:\s+\w+)?)\s*\*\s?(\d{4,})/i) ??
+    text.match(
+      /\btu\s+(?:T\.?\s?(?:Cred|Deb)\w*\.?|tarjeta(?:\s+\w+)?|cuenta(?:\s+\w+)?)\s*\*\s?(\d{4,})/i
+    ) ??
     text.match(/\btu\s+producto\s*\*?\s?(\d{4,})\b/i) ??
     // "Pagaste $X en la tarjeta de credito *5364 desde la cuenta *0560": the source is the account.
     text.match(/\bdesde\s+la\s+cuenta(?:\s+\w+)?\s*\*\s?(\d{4,})/i) ??
@@ -152,7 +186,8 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
   // Any other "*1234" is where the money went ("a la cuenta *10332495421").
   const counterpartLast4 = refs.find((r) => r !== accountLast4)
 
-  const savingsAccount = !accountLast4 && /\btu\s+cuenta\s+(?:de\s+)?ahorros?\b/.test(lower)
+  const savingsAccount =
+    !accountLast4 && /\btu\s+cuenta\s+(?:de\s+)?ahorros?\b/.test(lower)
 
   const base = {
     amount,
@@ -168,9 +203,19 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
     // "… en MERCHANT con tu T.Cred *1234" or, for some card purchases,
     // "… en MERCHANT, el 27/11/2026 a las 17:59. Esta compra esta asociada a T.Cred *5364".
     const merchant = clean(
-      text.match(new RegExp(`compraste\\s+${MONEY}\\s+en\\s+(.+?)(?:\\s+con\\s+tu\\b|,?\\s+el\\s+\\d{1,4}[/-])`, "i"))?.[1],
+      text.match(
+        new RegExp(
+          `compraste\\s+${MONEY}\\s+en\\s+(.+?)(?:\\s+con\\s+tu\\b|,?\\s+el\\s+\\d{1,4}[/-])`,
+          "i"
+        )
+      )?.[1]
     )
-    return { ...base, kind: "expense", description: merchant ? title(merchant) : "Compra", merchant }
+    return {
+      ...base,
+      kind: "expense",
+      description: merchant ? title(merchant) : "Compra",
+      merchant,
+    }
   }
 
   // Retiraste $X de tu cuenta *1456 Fiducuenta el …, hacia la cuenta *10332495421
@@ -186,8 +231,19 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
 
   // Retiraste $X en CAJERO … de tu T.Deb *1234
   if (/\bretiraste\b/.test(lower)) {
-    const place = clean(text.match(new RegExp(`retiraste\\s+${MONEY}\\s+en\\s+(.+?)\\s+(?:de|desde|con)\\s+tu\\b`, "i"))?.[1])
-    return { ...base, kind: "expense", description: place ? `Retiro · ${title(place)}` : "Retiro en cajero" }
+    const place = clean(
+      text.match(
+        new RegExp(
+          `retiraste\\s+${MONEY}\\s+en\\s+(.+?)\\s+(?:de|desde|con)\\s+tu\\b`,
+          "i"
+        )
+      )?.[1]
+    )
+    return {
+      ...base,
+      kind: "expense",
+      description: place ? `Retiro · ${title(place)}` : "Retiro en cajero",
+    }
   }
 
   // Recibiste una transferencia por $X de NOMBRE en tu cuenta *1234
@@ -205,8 +261,14 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
   // Transferiste $X desde tu cuenta *0560 a la cuenta *10332495421 el …
   if (/\btransferiste\b/.test(lower)) {
     const key = clean(text.match(/a\s+la\s+llave\s+(\S+)/i)?.[1])
-    const recipient = clean(text.match(/\*\s?\d{4,}\s+a\s+(?!la\s+(?:cuenta|llave)\b)(.+?)\s+el\s+\d{1,2}\//i)?.[1])
-    const who = recipient ? title(recipient) : key ?? (counterpartLast4 ? `cuenta *${counterpartLast4}` : undefined)
+    const recipient = clean(
+      text.match(
+        /\*\s?\d{4,}\s+a\s+(?!la\s+(?:cuenta|llave)\b)(.+?)\s+el\s+\d{1,2}\//i
+      )?.[1]
+    )
+    const who = recipient
+      ? title(recipient)
+      : (key ?? (counterpartLast4 ? `cuenta *${counterpartLast4}` : undefined))
     return {
       ...base,
       kind: "transfer",
@@ -239,7 +301,12 @@ export function parseBankSms(raw: string, now: Date = new Date()): ParsedSms | n
       }
     }
     const payee = clean(
-      text.match(new RegExp(`pagaste\\s+${MONEY}\\s+(?:a|en)\\s+(.+?)\\s+(?:desde|con|de)\\s+tu\\b`, "i"))?.[1],
+      text.match(
+        new RegExp(
+          `pagaste\\s+${MONEY}\\s+(?:a|en)\\s+(.+?)\\s+(?:desde|con|de)\\s+tu\\b`,
+          "i"
+        )
+      )?.[1]
     )
     return {
       ...base,
@@ -257,38 +324,182 @@ const CATEGORY_KEYWORDS: Array<[category: string, keywords: string[]]> = [
   [
     "Comida",
     [
-      "rappi", "ifood", "didi food", "restaurante", "restaurant", "cafe", "coffee",
-      "juan valdez", "starbucks", "tostao", "crepes", "frisby", "kfc", "mcdonald",
-      "burger", "el corral", "subway", "domino", "pizza", "panaderia", "exito",
-      "carulla", "jumbo", "olimpica", "ara", "d1", "oxxo", "isimo", "pan pa ya",
-      "mercado", "supermercado", "bar", "sushi", "wok", "plural",
+      "rappi",
+      "ifood",
+      "didi food",
+      "restaurante",
+      "restaurant",
+      "cafe",
+      "coffee",
+      "juan valdez",
+      "starbucks",
+      "tostao",
+      "crepes",
+      "frisby",
+      "kfc",
+      "mcdonald",
+      "burger",
+      "el corral",
+      "subway",
+      "domino",
+      "pizza",
+      "panaderia",
+      "exito",
+      "carulla",
+      "jumbo",
+      "olimpica",
+      "ara",
+      "d1",
+      "oxxo",
+      "isimo",
+      "pan pa ya",
+      "mercado",
+      "supermercado",
+      "bar",
+      "sushi",
+      "wok",
+      "plural",
     ],
   ],
   [
     "Transporte",
     [
-      "uber", "didi", "cabify", "indrive", "taxi", "terpel", "primax", "texaco",
-      "biomax", "esso", "mobil", "gasolina", "parqueadero", "parking", "peaje",
-      "metro", "tullave", "civica",
+      "uber",
+      "didi",
+      "cabify",
+      "indrive",
+      "taxi",
+      "terpel",
+      "primax",
+      "texaco",
+      "biomax",
+      "esso",
+      "mobil",
+      "gasolina",
+      "parqueadero",
+      "parking",
+      "peaje",
+      "metro",
+      "tullave",
+      "civica",
     ],
   ],
-  ["Viajes", ["avianca", "latam", "wingo", "jetsmart", "airbnb", "booking", "hotel", "despegar", "viva air"]],
-  ["Salud", ["farmacia", "drogueria", "cruz verde", "farmatodo", "colsubsidio", "clinica", "hospital", "laboratorio", "odontolog"]],
-  ["Tecnologia", ["apple", "ktronix", "alkosto", "samsung", "mac center", "ishop", "steam", "playstation", "xbox", "google", "amazon web"]],
-  ["Facturas", ["claro", "movistar", "tigo", "wom", "etb", "epm", "enel", "codensa", "vanti", "netflix", "spotify", "disney", "hbo", "youtube"]],
-  ["Shopping", ["zara", "h&m", "falabella", "arturo calle", "studio f", "nike", "adidas", "mercadolibre", "amazon", "shein", "tennis", "koaj", "pull&bear", "bershka", "decathlon"]],
-  ["Hogar", ["homecenter", "easy", "ikea", "tugo", "home sentry", "ferreteria"]],
-  ["Educacion", ["universidad", "colegio", "platzi", "coursera", "udemy", "libreria", "panamericana"]],
+  [
+    "Viajes",
+    [
+      "avianca",
+      "latam",
+      "wingo",
+      "jetsmart",
+      "airbnb",
+      "booking",
+      "hotel",
+      "despegar",
+      "viva air",
+    ],
+  ],
+  [
+    "Salud",
+    [
+      "farmacia",
+      "drogueria",
+      "cruz verde",
+      "farmatodo",
+      "colsubsidio",
+      "clinica",
+      "hospital",
+      "laboratorio",
+      "odontolog",
+    ],
+  ],
+  [
+    "Tecnologia",
+    [
+      "apple",
+      "ktronix",
+      "alkosto",
+      "samsung",
+      "mac center",
+      "ishop",
+      "steam",
+      "playstation",
+      "xbox",
+      "google",
+      "amazon web",
+    ],
+  ],
+  [
+    "Facturas",
+    [
+      "claro",
+      "movistar",
+      "tigo",
+      "wom",
+      "etb",
+      "epm",
+      "enel",
+      "codensa",
+      "vanti",
+      "netflix",
+      "spotify",
+      "disney",
+      "hbo",
+      "youtube",
+    ],
+  ],
+  [
+    "Shopping",
+    [
+      "zara",
+      "h&m",
+      "falabella",
+      "arturo calle",
+      "studio f",
+      "nike",
+      "adidas",
+      "mercadolibre",
+      "amazon",
+      "shein",
+      "tennis",
+      "koaj",
+      "pull&bear",
+      "bershka",
+      "decathlon",
+    ],
+  ],
+  [
+    "Hogar",
+    ["homecenter", "easy", "ikea", "tugo", "home sentry", "ferreteria"],
+  ],
+  [
+    "Educacion",
+    [
+      "universidad",
+      "colegio",
+      "platzi",
+      "coursera",
+      "udemy",
+      "libreria",
+      "panamericana",
+    ],
+  ],
 ]
 
 /** Best-effort category from the merchant name; `fallback` when nothing matches. */
-export function guessCategory(merchant: string | undefined, available?: string[], fallback = "Otro"): string {
+export function guessCategory(
+  merchant: string | undefined,
+  available?: string[],
+  fallback = "Otro"
+): string {
   if (!merchant) return fallback
   // Pad with spaces so short keywords ("ara", "d1", "bar") only match whole words.
   const key = ` ${normalizeKey(merchant)} `
   for (const [category, keywords] of CATEGORY_KEYWORDS) {
-    if (available && available.length > 0 && !available.includes(category)) continue
-    const hit = keywords.some((kw) => (kw.length <= 4 ? key.includes(` ${kw} `) : key.includes(kw)))
+    if (available && available.length > 0 && !available.includes(category))
+      continue
+    const hit = keywords.some((kw) =>
+      kw.length <= 4 ? key.includes(` ${kw} `) : key.includes(kw)
+    )
     if (hit) return category
   }
   return fallback
@@ -301,19 +512,38 @@ export function guessCategory(merchant: string | undefined, available?: string[]
  * that account rather than an expense.
  */
 const PAYEE_PLATFORMS: Array<{ platform: string; payees: string[] }> = [
-  { platform: "trii", payees: ["acciones y valores", "acciones & valores", "acciones valores", "trii"] },
+  {
+    platform: "trii",
+    payees: [
+      "acciones y valores",
+      "acciones & valores",
+      "acciones valores",
+      "trii",
+    ],
+  },
 ]
 
 /** The user's account a payee stands for (e.g. "Acciones y Valores S A" → Trii), or null. */
-export function resolveAccountByPayee(payee: string | undefined, accounts: Account[]): Account | null {
+export function resolveAccountByPayee(
+  payee: string | undefined,
+  accounts: Account[]
+): Account | null {
   if (!payee) return null
   const key = normalizeKey(payee)
-  const entry = PAYEE_PLATFORMS.find((p) => p.payees.some((name) => key.includes(name)))
+  const entry = PAYEE_PLATFORMS.find((p) =>
+    p.payees.some((name) => key.includes(name))
+  )
   if (!entry) return null
-  const active = accounts.filter((a) => a.active !== false && a.type === "investment")
-  const linked = active.filter((a) => a.type === "investment" && a.syncSource === entry.platform)
+  const active = accounts.filter(
+    (a) => a.active !== false && a.type === "investment"
+  )
+  const linked = active.filter(
+    (a) => a.type === "investment" && a.syncSource === entry.platform
+  )
   if (linked.length === 1) return linked[0]
-  const named = active.filter((a) => normalizeKey(`${a.name} ${a.institution}`).includes(entry.platform))
+  const named = active.filter((a) =>
+    normalizeKey(`${a.name} ${a.institution}`).includes(entry.platform)
+  )
   return named.length === 1 ? named[0] : null
 }
 
@@ -325,15 +555,22 @@ export const SAVINGS_KEY = "AHORROS"
  * SAVINGS_KEY in the app, otherwise the user's active Bancolombia debit
  * account (preferring one called "ahorros" when there are several).
  */
-export function findSavingsAccount(accounts: Account[], accountMap: Record<string, string> = {}): Account | null {
+export function findSavingsAccount(
+  accounts: Account[],
+  accountMap: Record<string, string> = {}
+): Account | null {
   const active = accounts.filter((a) => a.active !== false)
   const mapped = active.find((a) => a.id === accountMap[SAVINGS_KEY])
   if (mapped) return mapped
   const bancolombia = active.filter(
-    (a) => a.type === "debit" && normalizeKey(`${a.name} ${a.institution}`).includes("bancolombia"),
+    (a) =>
+      a.type === "debit" &&
+      normalizeKey(`${a.name} ${a.institution}`).includes("bancolombia")
   )
   if (bancolombia.length === 1) return bancolombia[0]
-  const named = bancolombia.filter((a) => normalizeKey(a.name).includes("ahorro"))
+  const named = bancolombia.filter((a) =>
+    normalizeKey(a.name).includes("ahorro")
+  )
   return named.length === 1 ? named[0] : null
 }
 
@@ -344,10 +581,12 @@ export function findSavingsAccount(accounts: Account[], accountMap: Record<strin
 export function resolveAccountByLast4(
   last4Digits: string | null | undefined,
   accounts: Account[],
-  accountMap: Record<string, string>,
+  accountMap: Record<string, string>
 ): Account | null {
   if (!last4Digits) return null
-  const usable = accounts.filter((a) => a.active !== false && (a.type === "debit" || a.type === "credit"))
+  const usable = accounts.filter(
+    (a) => a.active !== false && (a.type === "debit" || a.type === "credit")
+  )
   const mappedId = accountMap[last4Digits]
   if (mappedId) {
     const mapped = accounts.find((a) => a.id === mappedId && a.active !== false)

@@ -1,17 +1,17 @@
 export interface AccountColorDef {
-  key: string;
-  label: string;
+  key: string
+  label: string
   /** Solid color for picker swatch + pastel calculations. */
-  base: string;
+  base: string
   /** Rich gradient for the physical card visual. */
-  cardBg: string;
+  cardBg: string
   /** Border for the card visual. */
-  cardBorder: string;
+  cardBorder: string
   /** Pastel light background for non-card pages (goals/renta fija). */
-  pastelBg: string;
-  pastelText: string;
-  pastelMuted: string;
-  pastelBorder: string;
+  pastelBg: string
+  pastelText: string
+  pastelMuted: string
+  pastelBorder: string
 }
 
 export const ACCOUNT_COLORS = [
@@ -159,34 +159,34 @@ export const ACCOUNT_COLORS = [
     pastelMuted: "#52525b",
     pastelBorder: "#d4d4d8",
   },
-] as const satisfies readonly AccountColorDef[];
+] as const satisfies readonly AccountColorDef[]
 
-export type AccountColor = (typeof ACCOUNT_COLORS)[number]["key"];
+export type AccountColor = (typeof ACCOUNT_COLORS)[number]["key"]
 
 export function getColorDef(key?: AccountColor): AccountColorDef {
-  return ACCOUNT_COLORS.find((c) => c.key === key) ?? ACCOUNT_COLORS[3]; // default blue
+  return ACCOUNT_COLORS.find((c) => c.key === key) ?? ACCOUNT_COLORS[3] // default blue
 }
 
 /** Pastel style for non-card visuals (renta fija, inversión, metas). */
 export function colorStyle(key?: AccountColor) {
-  const c = getColorDef(key);
+  const c = getColorDef(key)
   return {
     background: c.pastelBg,
     color: c.pastelText,
     muted: c.pastelMuted,
     border: c.pastelBorder,
-  };
+  }
 }
 
 /** Rich gradient for the physical card visual. */
 export function cardStyle(key?: AccountColor) {
-  const c = getColorDef(key);
+  const c = getColorDef(key)
   // Silver / very-light cards need dark text. Others use white text.
-  const lightCard = c.key === "silver";
+  const lightCard = c.key === "silver"
   return {
     background: c.cardBg,
     border: c.cardBorder,
     textTone: lightCard ? ("dark" as const) : ("light" as const),
     brandColor: lightCard ? "#1a1a1a" : "#ffffff",
-  };
+  }
 }

@@ -1,10 +1,10 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next"
 import { Inter, JetBrains_Mono } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@/lib/utils";
-import { Toaster } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils"
+import { Toaster } from "@/components/ui/sonner"
 
 export const metadata: Metadata = {
   title: "Coffee",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: "Coffee",
   },
-};
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -25,11 +25,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-};
+}
 
 // Inter: la grotesca neutra de la banca digital. Sobria, muy legible en cifras
 // pequeñas y con figuras tabulares reales para los montos.
-const fontSans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const fontSans = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+})
 
 // Cifras en monoespaciada, como en una terminal de trading: los montos
 // quedan alineados en columna.
@@ -48,7 +52,12 @@ export default function RootLayout({
     <html
       lang="es"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", fontSans.variable)}
+      className={cn(
+        "antialiased",
+        fontMono.variable,
+        "font-sans",
+        fontSans.variable
+      )}
     >
       <body>
         <ThemeProvider>

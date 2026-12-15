@@ -11,7 +11,7 @@ import {
   Cpu,
   Briefcase,
   type LucideIcon,
-} from "lucide-react";
+} from "lucide-react"
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
   Comida: UtensilsCrossed,
@@ -25,7 +25,7 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
   Educacion: GraduationCap,
   Trabajo: Briefcase,
   Otro: Tag,
-};
+}
 
 // Professional, desaturated data-viz palette. Leans on the app's emerald accent
 // and cools/neutrals around it — no neon pinks/indigos. Reads as "finance terminal".
@@ -41,12 +41,12 @@ export const CATEGORY_COLOR: Record<string, string> = {
   Viajes: "#7aa6c2", // muted sky
   Trabajo: "#8a929c", // slate gray
   Otro: "#5f656e", // neutral gray
-};
+}
 
 export function getCategoryIcon(name: string): LucideIcon {
-  return CATEGORY_ICON[name] ?? Tag;
+  return CATEGORY_ICON[name] ?? Tag
 }
 
 export function getCategoryColor(name: string): string {
-  return CATEGORY_COLOR[name] ?? "#94a3b8";
+  return CATEGORY_COLOR[name] ?? "#94a3b8"
 }

@@ -1,62 +1,87 @@
-import type { CardNetwork } from "@/lib/types";
+import type { CardNetwork } from "@/lib/types"
 
 export interface CardPreset {
-  id: string;
-  label: string;
-  issuer: string;
-  network: CardNetwork;
-  institutionHint?: string;
+  id: string
+  label: string
+  issuer: string
+  network: CardNetwork
+  institutionHint?: string
   /** Bundled artwork sourced from the issuer; see docs/card-images.md. */
-  imageUrl?: string;
+  imageUrl?: string
   /** CSS background (gradients allowed). */
-  gradient: string;
-  border: string;
+  gradient: string
+  border: string
   /** "light" → white text; "dark" → near-black text. */
-  textTone: "light" | "dark";
+  textTone: "light" | "dark"
   /** Color for the brand logo SVG ("currentColor"). */
-  brandColor: string;
+  brandColor: string
   /** Optional issuer text shown top-left instead of institution. */
-  brandText?: string;
+  brandText?: string
   /**
    * Wordmark printed on the card face, the way it is on the real plastic. This
    * is what makes a card recognisable at a glance (à la Apple Wallet).
    */
-  wordmark?: string;
+  wordmark?: string
   /** Color of the wordmark. Defaults to the text tone. */
-  wordmarkColor?: string;
+  wordmarkColor?: string
   /**
    * Extra CSS background layer stacked *above* `gradient` — the texture, sheen
    * or band that the real card carries. Kept separate so the resolver can drop
    * it when a user supplies their own photo.
    */
-  pattern?: string;
+  pattern?: string
   /** Institution names (lowercase, accent-free) that map onto this design. */
-  match?: string[];
+  match?: string[]
 }
 
 export const CARD_PRESETS: CardPreset[] = [
   {
-    id: "bancolombia-visa-platinum", label: "Visa Platinum", issuer: "Bancolombia",
-    institutionHint: "Bancolombia", network: "visa",
+    id: "bancolombia-visa-platinum",
+    label: "Visa Platinum",
+    issuer: "Bancolombia",
+    institutionHint: "Bancolombia",
+    network: "visa",
     imageUrl: "/cards/app/bancolombia-visa-platinum.webp",
-    gradient: "#b6b6b6", border: "#a3a3a3", textTone: "dark", brandColor: "#111111",
+    gradient: "#b6b6b6",
+    border: "#a3a3a3",
+    textTone: "dark",
+    brandColor: "#111111",
   },
   {
-    id: "bancolombia-mastercard-platinum", label: "Mastercard Platinum", issuer: "Bancolombia",
-    institutionHint: "Bancolombia", network: "mastercard",
+    id: "bancolombia-mastercard-platinum",
+    label: "Mastercard Platinum",
+    issuer: "Bancolombia",
+    institutionHint: "Bancolombia",
+    network: "mastercard",
     imageUrl: "/cards/app/bancolombia-mastercard-platinum.webp",
-    gradient: "#a3a4a6", border: "#8e8f91", textTone: "dark", brandColor: "#111111",
+    gradient: "#a3a4a6",
+    border: "#8e8f91",
+    textTone: "dark",
+    brandColor: "#111111",
   },
   {
-    id: "bancolombia-amex-gold", label: "American Express Gold", issuer: "Bancolombia",
-    institutionHint: "Bancolombia", network: "amex",
+    id: "bancolombia-amex-gold",
+    label: "American Express Gold",
+    issuer: "Bancolombia",
+    institutionHint: "Bancolombia",
+    network: "amex",
     imageUrl: "/cards/app/bancolombia-amex-gold.webp",
-    gradient: "#c9a64a", border: "#a8862f", textTone: "dark", brandColor: "#111111",
+    gradient: "#c9a64a",
+    border: "#a8862f",
+    textTone: "dark",
+    brandColor: "#111111",
   },
   {
-    id: "arq", label: "ARQ Global", issuer: "ARQ", institutionHint: "ARQ",
-    network: "mastercard", imageUrl: "/cards/app/arq-green.webp",
-    gradient: "#082e20", border: "#174c33", textTone: "light", brandColor: "#f6efe4",
+    id: "arq",
+    label: "ARQ Global",
+    issuer: "ARQ",
+    institutionHint: "ARQ",
+    network: "mastercard",
+    imageUrl: "/cards/app/arq-green.webp",
+    gradient: "#082e20",
+    border: "#174c33",
+    textTone: "light",
+    brandColor: "#f6efe4",
     match: ["arq", "dolarapp", "dolar app"],
   },
   {
@@ -392,22 +417,18 @@ export const CARD_PRESETS: CardPreset[] = [
     textTone: "light",
     brandColor: "#fff",
   },
-];
+]
 
 export function getCardPreset(id?: string): CardPreset | undefined {
-  if (!id) return undefined;
-  return CARD_PRESETS.find((p) => p.id === id);
+  if (!id) return undefined
+  return CARD_PRESETS.find((p) => p.id === id)
 }
 
 /** Lowercase + strip accents so "Itaú" and "itau" match the same design. */
-const RX = /[\u0300-\u036f]/g;
+const RX = /[\u0300-\u036f]/g
 
 function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(RX, "")
-    .trim();
+  return s.toLowerCase().normalize("NFD").replace(RX, "").trim()
 }
 
 /**
@@ -417,15 +438,23 @@ function normalize(s: string): string {
  */
 export function matchCardPreset(
   institution?: string,
-  network?: CardNetwork,
+  network?: CardNetwork
 ): CardPreset | undefined {
-  if (!institution) return undefined;
-  const inst = normalize(institution).replace(/[^a-z0-9]+/g, " ").trim();
-  if (!inst) return undefined;
+  if (!institution) return undefined
+  const inst = normalize(institution)
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+  if (!inst) return undefined
 
   const hits = CARD_PRESETS.filter((p) =>
-    p.match?.some((m) => ` ${inst} `.includes(` ${normalize(m).replace(/[^a-z0-9]+/g, " ").trim()} `)),
-  );
-  if (hits.length === 0) return undefined;
-  return hits.find((p) => p.network === network) ?? hits[0];
+    p.match?.some((m) =>
+      ` ${inst} `.includes(
+        ` ${normalize(m)
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim()} `
+      )
+    )
+  )
+  if (hits.length === 0) return undefined
+  return hits.find((p) => p.network === network) ?? hits[0]
 }

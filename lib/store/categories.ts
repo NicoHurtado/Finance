@@ -1,17 +1,17 @@
-"use client";
-import { create } from "zustand";
+"use client"
+import { create } from "zustand"
 
 export interface CategoryDoc {
-  name: string;
-  color: string;
+  name: string
+  color: string
 }
 
 interface State {
-  categories: CategoryDoc[];
-  loaded: boolean;
-  isHydrating: boolean;
-  seed: (categories: CategoryDoc[]) => void;
-  hydrate: () => Promise<void>;
+  categories: CategoryDoc[]
+  loaded: boolean
+  isHydrating: boolean
+  seed: (categories: CategoryDoc[]) => void
+  hydrate: () => Promise<void>
 }
 
 export const useCategoriesStore = create<State>()((set, get) => ({
@@ -20,20 +20,20 @@ export const useCategoriesStore = create<State>()((set, get) => ({
   isHydrating: false,
   seed: (categories) => {
     // Server-prefetched data: skip if the client already loaded fresher state.
-    if (get().loaded) return;
-    set({ categories, loaded: true });
+    if (get().loaded) return
+    set({ categories, loaded: true })
   },
   hydrate: async () => {
-    const { loaded, isHydrating } = get();
-    if (loaded || isHydrating) return;
-    set({ isHydrating: true });
+    const { loaded, isHydrating } = get()
+    if (loaded || isHydrating) return
+    set({ isHydrating: true })
     try {
-      const res = await fetch("/api/categories", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const categories: CategoryDoc[] = await res.json();
-      set({ categories, loaded: true, isHydrating: false });
+      const res = await fetch("/api/categories", { cache: "no-store" })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const categories: CategoryDoc[] = await res.json()
+      set({ categories, loaded: true, isHydrating: false })
     } catch {
-      set({ isHydrating: false });
+      set({ isHydrating: false })
     }
   },
-}));
+}))

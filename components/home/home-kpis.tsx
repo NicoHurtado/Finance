@@ -6,7 +6,13 @@ import { KpiCard } from "./kpi-card"
 import { HomeWidgetsEditor } from "./home-widgets-editor"
 import { useHomeSummary, type SummaryWidget } from "./use-home-summary"
 
-function WidgetCard({ w, className }: { w: SummaryWidget; className?: string }) {
+function WidgetCard({
+  w,
+  className,
+}: {
+  w: SummaryWidget
+  className?: string
+}) {
   return (
     <KpiCard
       className={className}
@@ -17,7 +23,11 @@ function WidgetCard({ w, className }: { w: SummaryWidget; className?: string }) 
       valueTone={w.valueTone}
       href={w.href}
       breakdown={w.breakdown}
-      leading={w.account ? <InstitutionLogo account={w.account} size={18} /> : undefined}
+      leading={
+        w.account ? (
+          <InstitutionLogo account={w.account} size={18} />
+        ) : undefined
+      }
     />
   )
 }
@@ -62,9 +72,18 @@ export function HomeWidgetsGrid() {
         {widgets.map((w, i) => {
           // La deuda (con su desglose) va a lo ancho; y si la última casilla
           // queda sola en su fila, también, para no dejar un hueco.
-          const before = widgets.slice(0, i).reduce((n, x) => n + (x.id === "debt" ? 2 : 1), 0)
-          const wide = w.id === "debt" || (i === widgets.length - 1 && before % 2 === 0)
-          return <WidgetCard key={w.id} w={w} className={wide ? "col-span-2" : undefined} />
+          const before = widgets
+            .slice(0, i)
+            .reduce((n, x) => n + (x.id === "debt" ? 2 : 1), 0)
+          const wide =
+            w.id === "debt" || (i === widgets.length - 1 && before % 2 === 0)
+          return (
+            <WidgetCard
+              key={w.id}
+              w={w}
+              className={wide ? "col-span-2" : undefined}
+            />
+          )
         })}
       </div>
     </section>

@@ -1,20 +1,20 @@
-"use client";
-import { useSyncExternalStore } from "react";
-import { Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
-import { cn } from "@/lib/utils";
+"use client"
+import { useSyncExternalStore } from "react"
+import { Moon, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
+import { cn } from "@/lib/utils"
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme()
   const mounted = useSyncExternalStore(
     () => () => undefined,
     () => true,
-    () => false,
-  );
+    () => false
+  )
 
-  const isDark = mounted && resolvedTheme === "dark";
+  const isDark = mounted && resolvedTheme === "dark"
 
-  const toggle = () => setTheme(isDark ? "light" : "dark");
+  const toggle = () => setTheme(isDark ? "light" : "dark")
 
   return (
     <button
@@ -23,8 +23,8 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={isDark ? "Activar modo claro" : "Activar modo oscuro"}
       title={isDark ? "Modo claro" : "Modo oscuro"}
       className={cn(
-        "size-9 rounded-md flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground transition-colors",
-        className,
+        "flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+        className
       )}
     >
       {mounted ? (
@@ -38,5 +38,5 @@ export function ThemeToggle({ className }: { className?: string }) {
         <span className="size-4" />
       )}
     </button>
-  );
+  )
 }

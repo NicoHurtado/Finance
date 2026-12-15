@@ -10,7 +10,10 @@ import type { Account, AccountType } from "@/lib/types"
 const text = (max: number) => z.string().trim().max(max)
 const money = z.number().finite().min(-1e13).max(1e13)
 const network = z.enum(["visa", "mastercard", "amex", "other"])
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}/, "Fecha inválida").max(30)
+const isoDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}/, "Fecha inválida")
+  .max(30)
 
 const base = {
   institution: text(100),
@@ -30,7 +33,10 @@ const base = {
 const fieldsByType = {
   debit: z.object({
     ...base,
-    last4: z.string().regex(/^\d{0,4}$/).optional(),
+    last4: z
+      .string()
+      .regex(/^\d{0,4}$/)
+      .optional(),
     network: network.optional(),
   }),
   credit: z.object({
@@ -67,8 +73,14 @@ const identity = {
 const newAccountSchema = z.discriminatedUnion("type", [
   fieldsByType.debit.extend({ type: z.literal("debit"), ...identity }),
   fieldsByType.credit.extend({ type: z.literal("credit"), ...identity }),
-  fieldsByType.fixed_income.extend({ type: z.literal("fixed_income"), ...identity }),
-  fieldsByType.investment.extend({ type: z.literal("investment"), ...identity }),
+  fieldsByType.fixed_income.extend({
+    type: z.literal("fixed_income"),
+    ...identity,
+  }),
+  fieldsByType.investment.extend({
+    type: z.literal("investment"),
+    ...identity,
+  }),
 ])
 
 export type NewAccountInput = z.infer<typeof newAccountSchema>
@@ -89,7 +101,10 @@ export interface AccountPatch {
  * opcional significa "quitarlo" (JSON no lleva undefined); los obligatorios no
  * se pueden quitar. El tipo, el id y la fecha de creación no se cambian.
  */
-export function parseAccountPatch(type: AccountType, value: unknown): AccountPatch {
+export function parseAccountPatch(
+  type: AccountType,
+  value: unknown
+): AccountPatch {
   const schema = fieldsByType[type]
   const raw = z.record(z.string(), z.unknown()).parse(value)
   const unset: string[] = []
@@ -99,7 +114,14 @@ export function parseAccountPatch(type: AccountType, value: unknown): AccountPat
     if (!field) continue
     if (v === null) {
       if (!field.safeParse(undefined).success) {
-        throw new z.ZodError([{ code: "custom", path: [key], message: "Campo obligatorio", input: v }])
+        throw new z.ZodError([
+          {
+            code: "custom",
+            path: [key],
+            message: "Campo obligatorio",
+            input: v,
+          },
+        ])
       }
       unset.push(key)
     } else {

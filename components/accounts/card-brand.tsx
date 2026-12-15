@@ -1,9 +1,13 @@
-"use client";
-import type { CardNetwork } from "@/lib/types";
+"use client"
+import type { CardNetwork } from "@/lib/types"
 
 export function VisaLogo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 24" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 64 24"
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <text
         x="0"
         y="19"
@@ -17,25 +21,30 @@ export function VisaLogo({ className }: { className?: string }) {
         VISA
       </text>
     </svg>
-  );
+  )
 }
 
 export function MastercardLogo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 30" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 48 30"
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <circle cx="18" cy="15" r="11" fill="#EB001B" />
       <circle cx="30" cy="15" r="11" fill="#F79E1B" />
-      <path
-        d="M24 7.4a11 11 0 0 1 0 15.2 11 11 0 0 1 0-15.2Z"
-        fill="#FF5F00"
-      />
+      <path d="M24 7.4a11 11 0 0 1 0 15.2 11 11 0 0 1 0-15.2Z" fill="#FF5F00" />
     </svg>
-  );
+  )
 }
 
 export function AmexLogo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 56 24" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 56 24"
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <rect width="56" height="24" rx="3" fill="#1F72CD" />
       <text
         x="28"
@@ -62,12 +71,16 @@ export function AmexLogo({ className }: { className?: string }) {
         EXPRESS
       </text>
     </svg>
-  );
+  )
 }
 
 export function GenericCardLogo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 56 18" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 56 18"
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <rect width="56" height="18" rx="3" fill="currentColor" opacity="0.25" />
       <text
         x="28"
@@ -81,31 +94,35 @@ export function GenericCardLogo({ className }: { className?: string }) {
         CARD
       </text>
     </svg>
-  );
+  )
 }
 
 export function CardBrandLogo({
   network,
   className,
 }: {
-  network?: CardNetwork;
-  className?: string;
+  network?: CardNetwork
+  className?: string
 }) {
   switch (network) {
     case "visa":
-      return <VisaLogo className={className} />;
+      return <VisaLogo className={className} />
     case "mastercard":
-      return <MastercardLogo className={className} />;
+      return <MastercardLogo className={className} />
     case "amex":
-      return <AmexLogo className={className} />;
+      return <AmexLogo className={className} />
     default:
-      return <GenericCardLogo className={className} />;
+      return <GenericCardLogo className={className} />
   }
 }
 
 export function CardChip({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 24" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 32 24"
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <defs>
         <linearGradient id="chip-gradient" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#D4AF37" />
@@ -121,18 +138,24 @@ export function CardChip({ className }: { className?: string }) {
         fill="none"
       />
     </svg>
-  );
+  )
 }
 
 export function ContactlessIcon({
   className,
   style,
 }: {
-  className?: string;
-  style?: React.CSSProperties;
+  className?: string
+  style?: React.CSSProperties
 }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} style={style} fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      style={style}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <path
         d="M6 8c2 2 2 6 0 8M10 6c3 3 3 9 0 12M14 4c4 4 4 12 0 16"
         stroke="currentColor"
@@ -140,5 +163,5 @@ export function ContactlessIcon({
         strokeLinecap="round"
       />
     </svg>
-  );
+  )
 }

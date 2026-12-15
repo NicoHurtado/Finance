@@ -1,8 +1,8 @@
-"use client";
-import { useState } from "react";
-import type { CardArt } from "@/lib/finance/card-art";
-import { CardChip, ContactlessIcon } from "./card-brand";
-import { cn } from "@/lib/utils";
+"use client"
+import { useState } from "react"
+import type { CardArt } from "@/lib/finance/card-art"
+import { CardChip, ContactlessIcon } from "./card-brand"
+import { cn } from "@/lib/utils"
 
 /**
  * The face of the real plastic, painted behind the account data: the issuer's
@@ -17,19 +17,22 @@ export function CardFace({
   detail = "full",
   className,
 }: {
-  art: CardArt;
+  art: CardArt
   /** "full" for the 160px card, "mini" for the 36×48 thumbnail. */
-  detail?: "full" | "mini";
-  className?: string;
+  detail?: "full" | "mini"
+  className?: string
 }) {
-  const isMini = detail === "mini";
-  const [failedUrl, setFailedUrl] = useState<string>();
-  const imageUrl = art.imageUrl !== failedUrl ? art.imageUrl : undefined;
+  const isMini = detail === "mini"
+  const [failedUrl, setFailedUrl] = useState<string>()
+  const imageUrl = art.imageUrl !== failedUrl ? art.imageUrl : undefined
 
   return (
     <div
       aria-hidden
-      className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
+      className={cn(
+        "pointer-events-none absolute inset-0 overflow-hidden",
+        className
+      )}
       style={{ background: imageUrl ? "transparent" : art.background }}
     >
       {imageUrl && (
@@ -44,15 +47,17 @@ export function CardFace({
       )}
 
       {/* Legibility scrim so the balance stays readable over busy artwork. */}
-      {!isMini && !imageUrl && <div
-        className="absolute inset-0"
-        style={{
-          background:
-            art.textTone === "light"
-              ? "linear-gradient(180deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.10) 45%, rgba(0,0,0,0.42) 100%)"
-              : "linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.34) 100%)",
-        }}
-      />}
+      {!isMini && !imageUrl && (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              art.textTone === "light"
+                ? "linear-gradient(180deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.10) 45%, rgba(0,0,0,0.42) 100%)"
+                : "linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.34) 100%)",
+          }}
+        />
+      )}
 
       {!isMini && !imageUrl && (
         <>
@@ -77,5 +82,5 @@ export function CardFace({
         </>
       )}
     </div>
-  );
+  )
 }

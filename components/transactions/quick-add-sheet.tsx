@@ -18,7 +18,11 @@ import { CategoryPicker } from "./category-picker"
 import { NumericKeypad } from "./numeric-keypad"
 import { AccountPicker } from "./account-picker"
 import { InstallmentsPicker } from "./installments-picker"
-import { type Currency, type Installments, type TransactionKind } from "@/lib/types"
+import {
+  type Currency,
+  type Installments,
+  type TransactionKind,
+} from "@/lib/types"
 import { useCategoriesStore } from "@/lib/store/categories"
 import { getCategoryIcon } from "@/lib/finance/categories"
 import { cn } from "@/lib/utils"

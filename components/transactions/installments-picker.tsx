@@ -1,12 +1,12 @@
-"use client";
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { formatMoney } from "@/lib/finance/format";
-import { installmentPlan, MAX_INSTALLMENTS } from "@/lib/finance/installments";
-import type { Currency, Installments, InstallmentRateType } from "@/lib/types";
-import { cn } from "@/lib/utils";
+"use client"
+import { useState } from "react"
+import { ChevronDown } from "lucide-react"
+import { formatMoney } from "@/lib/finance/format"
+import { installmentPlan, MAX_INSTALLMENTS } from "@/lib/finance/installments"
+import type { Currency, Installments, InstallmentRateType } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
-const PRESETS = [1, 2, 3, 6, 12, 24, 36];
+const PRESETS = [1, 2, 3, 6, 12, 24, 36]
 
 /**
  * Cuotas de una compra con tarjeta de crédito. Por defecto es una cuota y se
@@ -19,32 +19,32 @@ export function InstallmentsPicker({
   value,
   onChange,
 }: {
-  amount: number;
-  currency: Currency;
-  value: Installments | undefined;
-  onChange: (value: Installments | undefined) => void;
+  amount: number
+  currency: Currency
+  value: Installments | undefined
+  onChange: (value: Installments | undefined) => void
 }) {
-  const [open, setOpen] = useState(!!value);
-  const count = value?.count ?? 1;
-  const [rate, setRate] = useState(value ? String(value.rate) : "");
+  const [open, setOpen] = useState(!!value)
+  const count = value?.count ?? 1
+  const [rate, setRate] = useState(value ? String(value.rate) : "")
   const [rateType, setRateType] = useState<InstallmentRateType>(
-    value?.rateType ?? "monthly",
-  );
+    value?.rateType ?? "monthly"
+  )
   const [custom, setCustom] = useState(
-    value && !PRESETS.includes(value.count) ? String(value.count) : "",
-  );
+    value && !PRESETS.includes(value.count) ? String(value.count) : ""
+  )
 
   const emit = (nextCount: number, nextRate = rate, nextType = rateType) => {
-    if (nextCount < 2) return onChange(undefined);
-    const parsed = parseFloat(nextRate.replace(",", "."));
+    if (nextCount < 2) return onChange(undefined)
+    const parsed = parseFloat(nextRate.replace(",", "."))
     onChange({
       count: Math.min(MAX_INSTALLMENTS, Math.round(nextCount)),
       rate: Number.isFinite(parsed) && parsed > 0 ? parsed : 0,
       rateType: nextType,
-    });
-  };
+    })
+  }
 
-  const plan = value && amount > 0 ? installmentPlan(amount, value) : null;
+  const plan = value && amount > 0 ? installmentPlan(amount, value) : null
 
   return (
     <div className="text-xs">
@@ -61,12 +61,17 @@ export function InstallmentsPicker({
             <>
               A {count} cuotas
               {plan && (
-                <span className="tabular-nums"> · {formatMoney(plan.payment, currency)}/mes</span>
+                <span className="tabular-nums">
+                  {" "}
+                  · {formatMoney(plan.payment, currency)}/mes
+                </span>
               )}
             </>
           )}
         </span>
-        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+        <ChevronDown
+          className={cn("size-3.5 transition-transform", open && "rotate-180")}
+        />
       </button>
 
       {open && (
@@ -77,14 +82,14 @@ export function InstallmentsPicker({
                 key={n}
                 type="button"
                 onClick={() => {
-                  setCustom("");
-                  emit(n);
+                  setCustom("")
+                  emit(n)
                 }}
                 className={cn(
                   "h-7 min-w-7 rounded-md px-2 tabular-nums transition-colors",
                   count === n && !custom
                     ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
               >
                 {n}
@@ -99,13 +104,13 @@ export function InstallmentsPicker({
               aria-label="Número de cuotas"
               value={custom}
               onChange={(e) => {
-                setCustom(e.target.value);
-                const n = parseInt(e.target.value, 10);
-                if (Number.isFinite(n)) emit(n);
+                setCustom(e.target.value)
+                const n = parseInt(e.target.value, 10)
+                if (Number.isFinite(n)) emit(n)
               }}
               className={cn(
                 "h-7 w-14 rounded-md border bg-background px-2 text-center tabular-nums outline-none focus:border-ring",
-                custom && "border-foreground",
+                custom && "border-foreground"
               )}
             />
           </div>
@@ -121,8 +126,8 @@ export function InstallmentsPicker({
                   aria-label="Tasa de interés"
                   value={rate}
                   onChange={(e) => {
-                    setRate(e.target.value);
-                    emit(count, e.target.value);
+                    setRate(e.target.value)
+                    emit(count, e.target.value)
                   }}
                   className="h-full w-12 bg-transparent px-2 text-right tabular-nums outline-none"
                 />
@@ -134,12 +139,14 @@ export function InstallmentsPicker({
                     key={t}
                     type="button"
                     onClick={() => {
-                      setRateType(t);
-                      emit(count, rate, t);
+                      setRateType(t)
+                      emit(count, rate, t)
                     }}
                     className={cn(
                       "rounded px-2 text-[11px] font-medium transition-colors",
-                      rateType === t ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+                      rateType === t
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground"
                     )}
                   >
                     {t === "monthly" ? "M.V." : "E.A."}
@@ -151,9 +158,16 @@ export function InstallmentsPicker({
 
           {plan && (
             <p className="text-muted-foreground tabular-nums">
-              {plan.count} × <span className="font-medium text-foreground">{formatMoney(plan.payment, currency)}</span>
+              {plan.count} ×{" "}
+              <span className="font-medium text-foreground">
+                {formatMoney(plan.payment, currency)}
+              </span>
               {plan.interest > 0.005 ? (
-                <> · intereses {formatMoney(plan.interest, currency)} · total {formatMoney(plan.total, currency)}</>
+                <>
+                  {" "}
+                  · intereses {formatMoney(plan.interest, currency)} · total{" "}
+                  {formatMoney(plan.total, currency)}
+                </>
               ) : (
                 " · sin interés"
               )}
@@ -162,5 +176,5 @@ export function InstallmentsPicker({
         </div>
       )}
     </div>
-  );
+  )
 }

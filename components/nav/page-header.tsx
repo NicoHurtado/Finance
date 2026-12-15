@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils"
 
 /**
  * Shared page header: quiet eyebrow + title, optional subtitle,
@@ -12,28 +12,35 @@ export function PageHeader({
   children,
   className,
 }: {
-  eyebrow?: string;
-  title: string;
-  subtitle?: string;
-  children?: React.ReactNode;
-  className?: string;
+  eyebrow?: string
+  title: string
+  subtitle?: string
+  children?: React.ReactNode
+  className?: string
 }) {
   return (
     <div
-      className={cn("flex items-end justify-between gap-4 flex-wrap", className)}
+      className={cn(
+        "flex flex-wrap items-end justify-between gap-4",
+        className
+      )}
     >
-      <div className="flex flex-col gap-1 min-w-0">
-        {eyebrow && (
-          <span className="coffee-label">
-            {eyebrow}
-          </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        {eyebrow && <span className="coffee-label">{eyebrow}</span>}
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.03em] md:text-[26px]">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
         )}
-        <h1 className="text-[24px] md:text-[26px] font-semibold tracking-[-0.03em] leading-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2 max-w-full">{children}</div>}
+      {children && (
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          {children}
+        </div>
+      )}
     </div>
-  );
+  )
 }
 
 /** Compact section heading with optional actions. */
@@ -42,21 +49,18 @@ export function SectionHeading({
   right,
   className,
 }: {
-  children: React.ReactNode;
-  right?: React.ReactNode;
-  className?: string;
+  children: React.ReactNode
+  right?: React.ReactNode
+  className?: string
 }) {
   return (
     <div
-      className={cn(
-        "flex items-center justify-between gap-3 pb-1",
-        className,
-      )}
+      className={cn("flex items-center justify-between gap-3 pb-1", className)}
     >
       <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">
         {children}
       </h2>
       {right}
     </div>
-  );
+  )
 }

@@ -32,11 +32,17 @@ export function InstitutionLogo({
     )
   }
   const accent = getColorDef(account.color as AccountColor | undefined).base
-  const letter = (account.institution || account.name || "·").trim().charAt(0).toUpperCase()
+  const letter = (account.institution || account.name || "·")
+    .trim()
+    .charAt(0)
+    .toUpperCase()
   return (
     <span
       aria-hidden="true"
-      className={cn("flex shrink-0 items-center justify-center font-semibold", className)}
+      className={cn(
+        "flex shrink-0 items-center justify-center font-semibold",
+        className
+      )}
       style={{
         width: size,
         height: size,

@@ -1,71 +1,77 @@
-"use client";
-import { useExchangeRateStore } from "@/lib/store/exchange-rate";
-import { transactionAmountInBase } from "@/lib/finance/net-worth";
-import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { AccountPills } from "@/components/transactions/account-pills";
+"use client"
+import { useExchangeRateStore } from "@/lib/store/exchange-rate"
+import { transactionAmountInBase } from "@/lib/finance/net-worth"
+import { useMemo, useState } from "react"
+import { Search } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { AccountPills } from "@/components/transactions/account-pills"
 import {
   PeriodPicker,
   defaultPeriod,
   type PeriodRange,
-} from "@/components/transactions/period-picker";
-import { TransactionList } from "@/components/transactions/transaction-list";
-import { TransactionsTable } from "@/components/transactions/transactions-table";
-import { AddTransactionButton } from "@/components/nav/add-transaction-button";
-import { LayoutList, Table as TableIcon } from "lucide-react";
-import { PageHeader } from "@/components/nav/page-header";
-import { cn } from "@/lib/utils";
-import { useTransactionsStore } from "@/lib/store/transactions";
-import { useSettingsStore } from "@/lib/store/settings";
-import { formatMoney } from "@/lib/finance/format";
-import { isSyncTx } from "@/lib/finance/sync";
-import { collapseTransferPairs } from "@/lib/finance/transfers";
+} from "@/components/transactions/period-picker"
+import { TransactionList } from "@/components/transactions/transaction-list"
+import { TransactionsTable } from "@/components/transactions/transactions-table"
+import { AddTransactionButton } from "@/components/nav/add-transaction-button"
+import { LayoutList, Table as TableIcon } from "lucide-react"
+import { PageHeader } from "@/components/nav/page-header"
+import { cn } from "@/lib/utils"
+import { useTransactionsStore } from "@/lib/store/transactions"
+import { useSettingsStore } from "@/lib/store/settings"
+import { formatMoney } from "@/lib/finance/format"
+import { isSyncTx } from "@/lib/finance/sync"
+import { collapseTransferPairs } from "@/lib/finance/transfers"
 
 export default function HistorialPage() {
-  const txs = useTransactionsStore((s) => s.transactions);
-  const usdToCop = useExchangeRateStore((s) => s.usdToCop);
-  const currency = useSettingsStore((s) => s.defaultCurrency);
-  const [q, setQ] = useState("");
-  const [accountId, setAccountId] = useState<string | "all">("all");
-  const [period, setPeriod] = useState<PeriodRange>(defaultPeriod());
-  const [view, setView] = useState<"list" | "table">("list");
+  const txs = useTransactionsStore((s) => s.transactions)
+  const usdToCop = useExchangeRateStore((s) => s.usdToCop)
+  const currency = useSettingsStore((s) => s.defaultCurrency)
+  const [q, setQ] = useState("")
+  const [accountId, setAccountId] = useState<string | "all">("all")
+  const [period, setPeriod] = useState<PeriodRange>(defaultPeriod())
+  const [view, setView] = useState<"list" | "table">("list")
 
   const filtered = useMemo(() => {
-    const qLow = q.trim().toLowerCase();
+    const qLow = q.trim().toLowerCase()
     const base = txs.filter((t) => {
-      if (isSyncTx(t)) return false;
-      const d = new Date(t.occurredAt);
-      if (d < period.from || d > period.to) return false;
-      if (accountId !== "all" && t.accountId !== accountId) return false;
+      if (isSyncTx(t)) return false
+      const d = new Date(t.occurredAt)
+      if (d < period.from || d > period.to) return false
+      if (accountId !== "all" && t.accountId !== accountId) return false
       if (qLow) {
-        const hay = `${t.description ?? ""} ${t.category}`.toLowerCase();
-        if (!hay.includes(qLow)) return false;
+        const hay = `${t.description ?? ""} ${t.category}`.toLowerCase()
+        if (!hay.includes(qLow)) return false
       }
-      return true;
-    });
+      return true
+    })
     // En "Todas" un traslado son dos patas: colapsar a una sola fila.
     // Por cuenta no se colapsa (cada cuenta solo tiene su propia pata).
-    return accountId === "all" ? collapseTransferPairs(base) : base;
-  }, [txs, q, accountId, period]);
+    return accountId === "all" ? collapseTransferPairs(base) : base
+  }, [txs, q, accountId, period])
 
   const totals = useMemo(() => {
-    const income = filtered.filter((t) => t.kind === "income").reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0);
-    const expense = filtered.filter((t) => t.kind === "expense").reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0);
-    return { income, expense, net: income - expense };
-  }, [filtered, usdToCop]);
+    const income = filtered
+      .filter((t) => t.kind === "income")
+      .reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0)
+    const expense = filtered
+      .filter((t) => t.kind === "expense")
+      .reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0)
+    return { income, expense, net: income - expense }
+  }, [filtered, usdToCop])
 
   return (
-    <div className="p-4 md:p-8 space-y-4">
+    <div className="space-y-4 p-4 md:p-8">
       <PageHeader eyebrow="Movimientos" title="Historial">
-        <div className="hidden md:flex items-center gap-2">
-          <div className="flex items-center gap-1 border bg-card p-0.5 rounded-md">
+        <div className="hidden items-center gap-2 md:flex">
+          <div className="flex items-center gap-1 rounded-md border bg-card p-0.5">
             <button
               type="button"
               onClick={() => setView("list")}
               className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[12px] font-medium tracking-[-0.005em] transition",
-                view === "list" ? "bg-accent text-foreground" : "text-muted-foreground",
+                "flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[12px] font-medium tracking-[-0.005em] transition",
+                view === "list"
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground"
               )}
             >
               <LayoutList className="size-3.5" />
@@ -75,8 +81,10 @@ export default function HistorialPage() {
               type="button"
               onClick={() => setView("table")}
               className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[12px] font-medium tracking-[-0.005em] transition",
-                view === "table" ? "bg-accent text-foreground" : "text-muted-foreground",
+                "flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[12px] font-medium tracking-[-0.005em] transition",
+                view === "table"
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground"
               )}
             >
               <TableIcon className="size-3.5" />
@@ -88,10 +96,15 @@ export default function HistorialPage() {
       </PageHeader>
 
       {/* MOBILE filters bar */}
-      <div className="md:hidden sticky top-0 z-10 bg-background pt-2 pb-3 space-y-3">
+      <div className="sticky top-0 z-10 space-y-3 bg-background pt-2 pb-3 md:hidden">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" className="pl-9" />
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar"
+            className="pl-9"
+          />
         </div>
         <AccountPills value={accountId} onChange={setAccountId} />
         <div className="flex justify-end">
@@ -105,28 +118,45 @@ export default function HistorialPage() {
       </div>
 
       {/* DESKTOP layout */}
-      <div className="hidden md:grid md:grid-cols-12 gap-6">
+      <div className="hidden gap-6 md:grid md:grid-cols-12">
         <aside className="col-span-3 space-y-4">
-          <div className="surface rounded-2xl p-4 space-y-4">
+          <div className="surface space-y-4 rounded-2xl p-4">
             <div>
-              <div className="text-[10px] font-semibold text-muted-foreground tracking-[-0.005em] mb-2">Buscar</div>
+              <div className="mb-2 text-[10px] font-semibold tracking-[-0.005em] text-muted-foreground">
+                Buscar
+              </div>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Texto o categoría" className="pl-9" />
+                <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Texto o categoría"
+                  className="pl-9"
+                />
               </div>
             </div>
             <div>
-              <div className="text-[10px] font-semibold text-muted-foreground tracking-[-0.005em] mb-2">Período</div>
+              <div className="mb-2 text-[10px] font-semibold tracking-[-0.005em] text-muted-foreground">
+                Período
+              </div>
               <PeriodPicker value={period} onChange={setPeriod} />
             </div>
             <div>
-              <div className="text-[10px] font-semibold text-muted-foreground tracking-[-0.005em] mb-2">Cuenta</div>
-              <AccountPills value={accountId} onChange={setAccountId} variant="wrap" />
+              <div className="mb-2 text-[10px] font-semibold tracking-[-0.005em] text-muted-foreground">
+                Cuenta
+              </div>
+              <AccountPills
+                value={accountId}
+                onChange={setAccountId}
+                variant="wrap"
+              />
             </div>
           </div>
 
-          <div className="surface rounded-2xl p-4 space-y-3">
-            <div className="text-[10px] font-semibold text-muted-foreground tracking-[-0.005em]">Resumen del filtro</div>
+          <div className="surface space-y-3 rounded-2xl p-4">
+            <div className="text-[10px] font-semibold tracking-[-0.005em] text-muted-foreground">
+              Resumen del filtro
+            </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Ingresos</span>
               <span className="font-semibold text-positive tabular-nums">
@@ -139,7 +169,7 @@ export default function HistorialPage() {
                 -{formatMoney(totals.expense, currency)}
               </span>
             </div>
-            <div className="border-t pt-2 flex justify-between text-sm">
+            <div className="flex justify-between border-t pt-2 text-sm">
               <span>Neto</span>
               <span
                 className={`font-bold tabular-nums ${totals.net >= 0 ? "text-positive" : "text-destructive"}`}
@@ -148,13 +178,14 @@ export default function HistorialPage() {
                 {formatMoney(Math.abs(totals.net), currency)}
               </span>
             </div>
-            <div className="text-xs text-muted-foreground pt-1">
-              {filtered.length} {filtered.length === 1 ? "transacción" : "transacciones"}
+            <div className="pt-1 text-xs text-muted-foreground">
+              {filtered.length}{" "}
+              {filtered.length === 1 ? "transacción" : "transacciones"}
             </div>
           </div>
         </aside>
 
-        <div className="col-span-9 surface rounded-2xl p-4">
+        <div className="surface col-span-9 rounded-2xl p-4">
           {view === "table" ? (
             <TransactionsTable txs={filtered} currency={currency} />
           ) : (
@@ -163,5 +194,5 @@ export default function HistorialPage() {
         </div>
       </div>
     </div>
-  );
+  )
 }

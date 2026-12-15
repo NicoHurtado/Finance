@@ -128,6 +128,8 @@ export const useSubscriptionsStore = create<State>()((set, get) => ({
   },
   pruneAccount: (accountId) =>
     set((state) => ({
-      subscriptions: state.subscriptions.filter((s) => s.accountId !== accountId),
+      subscriptions: state.subscriptions.filter(
+        (s) => s.accountId !== accountId
+      ),
     })),
 }))

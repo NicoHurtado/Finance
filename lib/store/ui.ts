@@ -1,17 +1,17 @@
-"use client";
-import { create } from "zustand";
-import type { TransactionKind } from "@/lib/types";
+"use client"
+import { create } from "zustand"
+import type { TransactionKind } from "@/lib/types"
 
 interface QuickAddPrefill {
-  accountId?: string;
-  kind?: TransactionKind;
+  accountId?: string
+  kind?: TransactionKind
 }
 
 interface State {
-  quickAddOpen: boolean;
-  prefill: QuickAddPrefill;
-  openQuickAdd: (prefill?: QuickAddPrefill) => void;
-  closeQuickAdd: () => void;
+  quickAddOpen: boolean
+  prefill: QuickAddPrefill
+  openQuickAdd: (prefill?: QuickAddPrefill) => void
+  closeQuickAdd: () => void
 }
 
 export const useUIStore = create<State>((set) => ({
@@ -19,4 +19,4 @@ export const useUIStore = create<State>((set) => ({
   prefill: {},
   openQuickAdd: (prefill = {}) => set({ quickAddOpen: true, prefill }),
   closeQuickAdd: () => set({ quickAddOpen: false, prefill: {} }),
-}));
+}))

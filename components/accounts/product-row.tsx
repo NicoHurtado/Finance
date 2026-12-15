@@ -1,14 +1,14 @@
-"use client";
-import Link from "next/link";
-import { useAccountsStore } from "@/lib/store/accounts";
-import { useTransactionsStore } from "@/lib/store/transactions";
-import { useExchangeRateStore } from "@/lib/store/exchange-rate";
-import { computeAccountBalance } from "@/lib/finance/net-worth";
-import { daysToMaturity } from "@/lib/finance/fixed-income";
-import { formatSignedMoney } from "@/lib/finance/format";
-import { ProductMark, savingsSubtitle } from "./savings-face";
-import { cn } from "@/lib/utils";
-import type { Account } from "@/lib/types";
+"use client"
+import Link from "next/link"
+import { useAccountsStore } from "@/lib/store/accounts"
+import { useTransactionsStore } from "@/lib/store/transactions"
+import { useExchangeRateStore } from "@/lib/store/exchange-rate"
+import { computeAccountBalance } from "@/lib/finance/net-worth"
+import { daysToMaturity } from "@/lib/finance/fixed-income"
+import { formatSignedMoney } from "@/lib/finance/format"
+import { ProductMark, savingsSubtitle } from "./savings-face"
+import { cn } from "@/lib/utils"
+import type { Account } from "@/lib/types"
 
 /**
  * Renta fija e inversiones no son plástico y forzarlas al formato de una
@@ -16,35 +16,41 @@ import type { Account } from "@/lib/types";
  * una fila de producto —ícono, nombre y saldo— que se lee de corrido junto a
  * sus hermanas y no compite con el arte de las tarjetas reales.
  */
-export function ProductRow({ account, className }: { account: Account; className?: string }) {
-  const txs = useTransactionsStore((s) => s.forAccount(account.id));
-  const balance = computeAccountBalance(account, txs);
-  const usdToCop = useExchangeRateStore((s) => s.usdToCop);
+export function ProductRow({
+  account,
+  className,
+}: {
+  account: Account
+  className?: string
+}) {
+  const txs = useTransactionsStore((s) => s.forAccount(account.id))
+  const balance = computeAccountBalance(account, txs)
+  const usdToCop = useExchangeRateStore((s) => s.usdToCop)
   // Los productos en dólares se leen en pesos con la TRM del
   // día; el valor original en USD queda debajo, pequeño, como referencia.
-  const showInCop = account.currency === "USD" && usdToCop != null;
-  const type = account.type as "fixed_income" | "investment";
+  const showInCop = account.currency === "USD" && usdToCop != null
+  const type = account.type as "fixed_income" | "investment"
 
   const subtitle = savingsSubtitle(
     type,
     account.name,
     account.institution,
-    account.type === "fixed_income" ? account.annualRate : undefined,
-  );
+    account.type === "fixed_income" ? account.annualRate : undefined
+  )
 
   const footnote =
     account.type === "fixed_income" && account.maturityDate
       ? `${daysToMaturity(account)} días restantes`
       : type === "investment"
         ? "Valor actual"
-        : "Saldo";
+        : "Saldo"
 
   return (
     <Link
       href={`/cuentas/${account.id}`}
       className={cn(
         "surface flex items-center gap-4 px-4 py-3.5 transition-transform hover:-translate-y-0.5",
-        className,
+        className
       )}
     >
       <ProductMark account={account} type={type} size={40} />
@@ -63,7 +69,7 @@ export function ProductRow({ account, className }: { account: Account; className
         </div>
       </div>
     </Link>
-  );
+  )
 }
 
 /** Las filas de todos los productos que no son tarjeta, agrupadas. */
@@ -71,21 +77,21 @@ export function ProductList({
   className,
   homeOnly = false,
 }: {
-  className?: string;
-  homeOnly?: boolean;
+  className?: string
+  homeOnly?: boolean
 }) {
-  const accounts = useAccountsStore((s) => s.activeAccounts);
+  const accounts = useAccountsStore((s) => s.activeAccounts)
   const products = accounts.filter(
     (a) =>
       (!homeOnly || a.showOnHome !== false) &&
-      (a.type === "fixed_income" || a.type === "investment"),
-  );
-  if (products.length === 0) return null;
+      (a.type === "fixed_income" || a.type === "investment")
+  )
+  if (products.length === 0) return null
   return (
     <div className={cn("grid gap-3 sm:grid-cols-2", className)}>
       {products.map((a) => (
         <ProductRow key={a.id} account={a} />
       ))}
     </div>
-  );
+  )
 }

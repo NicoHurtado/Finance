@@ -1,13 +1,13 @@
-"use client";
-import { formatAccountBalance } from "@/lib/finance/format";
-import { artTextColors, resolveCardArtFrom } from "@/lib/finance/card-art";
-import { getColorDef, type AccountColor } from "@/lib/finance/colors";
-import type { AccountType, CardNetwork, Currency } from "@/lib/types";
-import { CardBrandLogo } from "./card-brand";
-import { CardFace } from "./card-face";
-import { CardPhoto } from "./card-photo";
-import { CardImageDetails } from "./card-image-details";
-import { SavingsFace, savingsSubtitle } from "./savings-face";
+"use client"
+import { formatAccountBalance } from "@/lib/finance/format"
+import { artTextColors, resolveCardArtFrom } from "@/lib/finance/card-art"
+import { getColorDef, type AccountColor } from "@/lib/finance/colors"
+import type { AccountType, CardNetwork, Currency } from "@/lib/types"
+import { CardBrandLogo } from "./card-brand"
+import { CardFace } from "./card-face"
+import { CardPhoto } from "./card-photo"
+import { CardImageDetails } from "./card-image-details"
+import { SavingsFace, savingsSubtitle } from "./savings-face"
 
 /**
  * Live preview shown while creating/editing an account. Mirrors the
@@ -27,19 +27,19 @@ export function AccountPreviewCard({
   presetId,
   artImageUrl,
 }: {
-  type: AccountType;
-  name?: string;
-  institution?: string;
-  initialBalance?: number;
-  currency?: Currency;
-  last4?: string;
-  network?: string;
-  annualRate?: number;
-  color?: string;
-  presetId?: string;
-  artImageUrl?: string;
+  type: AccountType
+  name?: string
+  institution?: string
+  initialBalance?: number
+  currency?: Currency
+  last4?: string
+  network?: string
+  annualRate?: number
+  color?: string
+  presetId?: string
+  artImageUrl?: string
 }) {
-  const isCard = type === "debit" || type === "credit";
+  const isCard = type === "debit" || type === "credit"
   const art = isCard
     ? resolveCardArtFrom({
         presetId,
@@ -49,22 +49,22 @@ export function AccountPreviewCard({
         network: network as CardNetwork | undefined,
         imageUrl: artImageUrl,
       })
-    : undefined;
-  const tone = art ? artTextColors(art.textTone) : undefined;
-  const labelStyle = tone ? { color: tone.label } : undefined;
-  const valueStyle = tone ? { color: tone.value } : undefined;
+    : undefined
+  const tone = art ? artTextColors(art.textTone) : undefined
+  const labelStyle = tone ? { color: tone.label } : undefined
+  const valueStyle = tone ? { color: tone.value } : undefined
 
-  let secondaryLabel = "NUMBER";
-  let secondaryValue = `•••• •••• ${last4 || "0000"}`;
+  let secondaryLabel = "NUMBER"
+  let secondaryValue = `•••• •••• ${last4 || "0000"}`
   if (type === "fixed_income") {
-    secondaryLabel = "TASA";
-    secondaryValue = annualRate != null ? `${annualRate}%` : "—";
+    secondaryLabel = "TASA"
+    secondaryValue = annualRate != null ? `${annualRate}%` : "—"
   } else if (type === "investment") {
-    secondaryLabel = "ENTIDAD";
-    secondaryValue = institution || "Entidad";
+    secondaryLabel = "ENTIDAD"
+    secondaryValue = institution || "Entidad"
   }
 
-  const balanceLabel = type === "credit" ? "DEUDA" : "BALANCE";
+  const balanceLabel = type === "credit" ? "DEUDA" : "BALANCE"
 
   // Misma ficha que en la lista para renta fija e inversiones.
   if (type === "fixed_income" || type === "investment") {
@@ -72,27 +72,37 @@ export function AccountPreviewCard({
       <SavingsFace
         type={type}
         name={name || "Nombre"}
-        subtitle={savingsSubtitle(type, name || "Nombre", institution || "", annualRate)}
+        subtitle={savingsSubtitle(
+          type,
+          name || "Nombre",
+          institution || "",
+          annualRate
+        )}
         balance={initialBalance ?? 0}
         currency={currency ?? "COP"}
         accent={getColorDef(color as AccountColor | undefined).base}
         institution={institution}
       />
-    );
+    )
   }
 
   if (art?.imageUrl) {
     return (
       <div className="w-full max-w-[22rem] space-y-3">
-        <CardImageDetails name={name || "Nombre"} balance={initialBalance ?? 0} currency={currency ?? "COP"} credit={type === "credit"} />
+        <CardImageDetails
+          name={name || "Nombre"}
+          balance={initialBalance ?? 0}
+          currency={currency ?? "COP"}
+          credit={type === "credit"}
+        />
         <CardPhoto src={art.imageUrl} name={name || "Nombre"} />
       </div>
-    );
+    )
   }
 
   return (
     <div
-      className={`relative w-full min-h-[160px] overflow-hidden rounded-xl border p-5 flex flex-col justify-between gap-6 ${
+      className={`relative flex min-h-[160px] w-full flex-col justify-between gap-6 overflow-hidden rounded-xl border p-5 ${
         art ? "" : "border-border/60 bg-card"
       }`}
       style={art ? { borderColor: art.border } : undefined}
@@ -107,7 +117,7 @@ export function AccountPreviewCard({
           >
             NAME
           </div>
-          <div className="text-sm font-medium truncate mt-1" style={valueStyle}>
+          <div className="mt-1 truncate text-sm font-medium" style={valueStyle}>
             {name || "Nombre"}
           </div>
         </div>
@@ -119,7 +129,7 @@ export function AccountPreviewCard({
             {secondaryLabel}
           </div>
           <div
-            className="text-sm font-medium tabular-nums truncate mt-1"
+            className="mt-1 truncate text-sm font-medium tabular-nums"
             style={valueStyle}
           >
             {secondaryValue}
@@ -136,7 +146,7 @@ export function AccountPreviewCard({
             {balanceLabel}
           </div>
           <div
-            className="text-2xl font-semibold tabular-nums truncate mt-1"
+            className="mt-1 truncate text-2xl font-semibold tabular-nums"
             style={valueStyle}
           >
             {formatAccountBalance(type, initialBalance ?? 0, currency ?? "COP")}
@@ -155,5 +165,5 @@ export function AccountPreviewCard({
         )}
       </div>
     </div>
-  );
+  )
 }

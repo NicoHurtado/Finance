@@ -4,29 +4,29 @@
  * (cron, sincronizaciones) se cuentan en hora de Colombia, no en UTC: si no,
  * desde las 7 p. m. el servidor ya estaría en el día siguiente.
  */
-const OFFSET_MS = 5 * 60 * 60 * 1000;
+const OFFSET_MS = 5 * 60 * 60 * 1000
 
 export interface BogotaDay {
-  year: number;
+  year: number
   /** 1-12 */
-  month: number;
-  day: number;
+  month: number
+  day: number
   /** "YYYY-MM-DD" */
-  date: string;
+  date: string
   /** "YYYY-MM" */
-  monthKey: string;
+  monthKey: string
   /** Inicio y fin (exclusivo) del día en UTC ISO, para filtrar `occurredAt`. */
-  startIso: string;
-  endIso: string;
+  startIso: string
+  endIso: string
 }
 
 export function bogotaDay(now: Date = new Date()): BogotaDay {
-  const local = new Date(now.getTime() - OFFSET_MS);
-  const year = local.getUTCFullYear();
-  const month = local.getUTCMonth() + 1;
-  const day = local.getUTCDate();
-  const start = Date.UTC(year, month - 1, day) + OFFSET_MS;
-  const pad = (n: number) => String(n).padStart(2, "0");
+  const local = new Date(now.getTime() - OFFSET_MS)
+  const year = local.getUTCFullYear()
+  const month = local.getUTCMonth() + 1
+  const day = local.getUTCDate()
+  const start = Date.UTC(year, month - 1, day) + OFFSET_MS
+  const pad = (n: number) => String(n).padStart(2, "0")
   return {
     year,
     month,
@@ -35,5 +35,5 @@ export function bogotaDay(now: Date = new Date()): BogotaDay {
     monthKey: `${year}-${pad(month)}`,
     startIso: new Date(start).toISOString(),
     endIso: new Date(start + 24 * 60 * 60 * 1000).toISOString(),
-  };
+  }
 }

@@ -1,5 +1,5 @@
-"use client";
-import dynamic from "next/dynamic";
+"use client"
+import dynamic from "next/dynamic"
 
 // recharts is heavy (~hundreds of KB). Loading the chart with ssr:false keeps it
 // out of the home route's initial JS bundle — the rest of the dashboard hydrates
@@ -10,15 +10,15 @@ const NetWorthChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <section className="surface rounded-2xl p-4 space-y-3">
-        <div className="h-4 w-24 rounded bg-muted animate-pulse" />
-        <div className="h-7 w-40 rounded bg-muted animate-pulse" />
-        <div className="h-56 w-full rounded bg-muted/60 animate-pulse" />
+      <section className="surface space-y-3 rounded-2xl p-4">
+        <div className="h-4 w-24 animate-pulse rounded bg-muted" />
+        <div className="h-7 w-40 animate-pulse rounded bg-muted" />
+        <div className="h-56 w-full animate-pulse rounded bg-muted/60" />
       </section>
     ),
-  },
-);
+  }
+)
 
 export function NetWorthChartLazy() {
-  return <NetWorthChart />;
+  return <NetWorthChart />
 }

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest"
-import type { Account, CreditAccount, FixedIncomeAccount, Transaction } from "../types"
-import { accountBalance, creditDebts, creditTotalDebt, utilizationPct } from "./credit"
+import type {
+  Account,
+  CreditAccount,
+  FixedIncomeAccount,
+  Transaction,
+} from "../types"
+import {
+  accountBalance,
+  creditDebts,
+  creditTotalDebt,
+  utilizationPct,
+} from "./credit"
 import { fixedIncomeBalance } from "./fixed-income"
 import { formatAccountBalance, formatDebt, formatSignedMoney } from "./format"
 import { netWorth, portfolioTotals, toBaseCurrency } from "./net-worth"
@@ -55,9 +65,9 @@ describe("account balances", () => {
     ])
 
     expect(balance).toBe(-530_000)
-    expect(formatAccountBalance(overdrawn.type, balance, overdrawn.currency)).toBe(
-      "-$530,000"
-    )
+    expect(
+      formatAccountBalance(overdrawn.type, balance, overdrawn.currency)
+    ).toBe("-$530,000")
   })
 
   it("treats credit-card expenses as debt and payments as debt reduction", () => {
@@ -280,7 +290,12 @@ describe("transfers", () => {
     }) as CreditAccount
     const txs = [
       tx({ accountId: credit.id, kind: "expense", amount: 500_000 }),
-      tx({ accountId: credit.id, kind: "expense", amount: 50, currency: "USD" }),
+      tx({
+        accountId: credit.id,
+        kind: "expense",
+        amount: 50,
+        currency: "USD",
+      }),
       tx({ accountId: credit.id, kind: "income", amount: 20, currency: "USD" }),
     ]
     const now = new Date("2026-02-01T00:00:00.000Z")
@@ -307,9 +322,24 @@ describe("settled USD card debt", () => {
       network: "visa",
     }) as CreditAccount
     const txs = [
-      tx({ accountId: credit.id, kind: "expense", amount: 0.1, currency: "USD" }),
-      tx({ accountId: credit.id, kind: "expense", amount: 0.2, currency: "USD" }),
-      tx({ accountId: credit.id, kind: "income", amount: 0.3, currency: "USD" }),
+      tx({
+        accountId: credit.id,
+        kind: "expense",
+        amount: 0.1,
+        currency: "USD",
+      }),
+      tx({
+        accountId: credit.id,
+        kind: "expense",
+        amount: 0.2,
+        currency: "USD",
+      }),
+      tx({
+        accountId: credit.id,
+        kind: "income",
+        amount: 0.3,
+        currency: "USD",
+      }),
     ]
     const debts = creditDebts(credit, txs, new Date("2026-02-01T00:00:00.000Z"))
     expect(debts.USD).toBe(0)

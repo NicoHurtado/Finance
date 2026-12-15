@@ -1,142 +1,146 @@
-"use client";
-import { useMemo, useState } from "react";
-import { Search, List, Table2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+"use client"
+import { useMemo, useState } from "react"
+import { Search, List, Table2 } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { TransactionItem } from "@/components/transactions/transaction-item";
-import { TransactionsTable } from "@/components/transactions/transactions-table";
-import { TransactionEditDialog } from "@/components/transactions/transaction-edit-dialog";
-import { useTransactionsStore } from "@/lib/store/transactions";
-import { useAccountsStore } from "@/lib/store/accounts";
-import { useSettingsStore } from "@/lib/store/settings";
-import { useCategoriesStore } from "@/lib/store/categories";
-import { type Transaction } from "@/lib/types";
-import { isSyncTx } from "@/lib/finance/sync";
-import { cn } from "@/lib/utils";
+} from "@/components/ui/select"
+import { TransactionItem } from "@/components/transactions/transaction-item"
+import { TransactionsTable } from "@/components/transactions/transactions-table"
+import { TransactionEditDialog } from "@/components/transactions/transaction-edit-dialog"
+import { useTransactionsStore } from "@/lib/store/transactions"
+import { useAccountsStore } from "@/lib/store/accounts"
+import { useSettingsStore } from "@/lib/store/settings"
+import { useCategoriesStore } from "@/lib/store/categories"
+import { type Transaction } from "@/lib/types"
+import { isSyncTx } from "@/lib/finance/sync"
+import { cn } from "@/lib/utils"
 
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/ui/separator"
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 15
 
 function dayKey(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
 
 export function AccountActivity({ accountId }: { accountId: string }) {
-  const txs = useTransactionsStore((s) => s.forAccount(accountId));
-  const account = useAccountsStore((s) => s.getById(accountId));
-  const currency = useSettingsStore((s) => s.defaultCurrency);
-  const categories = useCategoriesStore((s) => s.categories);
+  const txs = useTransactionsStore((s) => s.forAccount(accountId))
+  const account = useAccountsStore((s) => s.getById(accountId))
+  const currency = useSettingsStore((s) => s.defaultCurrency)
+  const categories = useCategoriesStore((s) => s.categories)
 
-  const [view, setView] = useState<"list" | "table">("list");
-  const [q, setQ] = useState("");
-  const [from, setFrom] = useState<string>(""); // yyyy-mm-dd or ""
-  const [to, setTo] = useState<string>("");
-  const [month, setMonth] = useState<string>("all"); // "all" | yyyy-mm
-  const [category, setCategory] = useState<string>("all");
-  const [editing, setEditing] = useState<Transaction | null>(null);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [view, setView] = useState<"list" | "table">("list")
+  const [q, setQ] = useState("")
+  const [from, setFrom] = useState<string>("") // yyyy-mm-dd or ""
+  const [to, setTo] = useState<string>("")
+  const [month, setMonth] = useState<string>("all") // "all" | yyyy-mm
+  const [category, setCategory] = useState<string>("all")
+  const [editing, setEditing] = useState<Transaction | null>(null)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
-  const resetPage = () => setVisibleCount(PAGE_SIZE);
+  const resetPage = () => setVisibleCount(PAGE_SIZE)
 
   // Meses presentes en la actividad de la cuenta, del más reciente al más viejo.
   const monthOptions = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>()
     for (const t of txs) {
-      const d = new Date(t.occurredAt);
-      set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+      const d = new Date(t.occurredAt)
+      set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`)
     }
-    return Array.from(set).sort((a, b) => (a < b ? 1 : -1));
-  }, [txs]);
+    return Array.from(set).sort((a, b) => (a < b ? 1 : -1))
+  }, [txs])
 
   const monthLabel = (m: string) => {
-    const [y, mm] = m.split("-");
-    const d = new Date(Number(y), Number(mm) - 1, 1);
-    const label = d.toLocaleDateString("es", { month: "long", year: "numeric" });
-    return label.charAt(0).toUpperCase() + label.slice(1);
-  };
+    const [y, mm] = m.split("-")
+    const d = new Date(Number(y), Number(mm) - 1, 1)
+    const label = d.toLocaleDateString("es", { month: "long", year: "numeric" })
+    return label.charAt(0).toUpperCase() + label.slice(1)
+  }
 
   const filtered = useMemo(() => {
-    const qLow = q.trim().toLowerCase();
+    const qLow = q.trim().toLowerCase()
     return txs
       .filter((t) => {
-        if (isSyncTx(t)) return false;
+        if (isSyncTx(t)) return false
         if (qLow) {
-          const hay = `${t.description ?? ""} ${t.category}`.toLowerCase();
-          if (!hay.includes(qLow)) return false;
+          const hay = `${t.description ?? ""} ${t.category}`.toLowerCase()
+          if (!hay.includes(qLow)) return false
         }
-        if (category !== "all" && t.category !== category) return false;
-        const d = new Date(t.occurredAt);
-        const key = dayKey(d);
-        if (month !== "all" && !key.startsWith(month)) return false;
-        if (from && key < from) return false;
-        if (to && key > to) return false;
-        return true;
+        if (category !== "all" && t.category !== category) return false
+        const d = new Date(t.occurredAt)
+        const key = dayKey(d)
+        if (month !== "all" && !key.startsWith(month)) return false
+        if (from && key < from) return false
+        if (to && key > to) return false
+        return true
       })
-      .sort((a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt));
-  }, [txs, q, from, to, month, category]);
+      .sort((a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt))
+  }, [txs, q, from, to, month, category])
 
-  const total = filtered.length;
+  const total = filtered.length
 
-  const pagedTxs = filtered.slice(0, visibleCount);
+  const pagedTxs = filtered.slice(0, visibleCount)
 
   // Group transactions by calendar day (yyyy-mm-dd key)
   const grouped = useMemo(() => {
-    const map = new Map<string, { label: string; txs: typeof pagedTxs }>();
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    const todayKey = dayKey(today);
-    const yesterdayKey = dayKey(yesterday);
+    const map = new Map<string, { label: string; txs: typeof pagedTxs }>()
+    const today = new Date()
+    const yesterday = new Date(today)
+    yesterday.setDate(today.getDate() - 1)
+    const todayKey = dayKey(today)
+    const yesterdayKey = dayKey(yesterday)
 
     for (const t of pagedTxs) {
-      const d = new Date(t.occurredAt);
-      const key = dayKey(d);
+      const d = new Date(t.occurredAt)
+      const key = dayKey(d)
       if (!map.has(key)) {
-        let label: string;
+        let label: string
         if (key === todayKey) {
-          label = "Hoy";
+          label = "Hoy"
         } else if (key === yesterdayKey) {
-          label = "Ayer";
+          label = "Ayer"
         } else {
           label = d.toLocaleDateString("es", {
             weekday: "long",
             day: "numeric",
             month: "long",
             year: "numeric",
-          });
+          })
           // Capitalize first letter
-          label = label.charAt(0).toUpperCase() + label.slice(1);
+          label = label.charAt(0).toUpperCase() + label.slice(1)
         }
-        map.set(key, { label, txs: [] });
+        map.set(key, { label, txs: [] })
       }
-      map.get(key)!.txs.push(t);
+      map.get(key)!.txs.push(t)
     }
-    return Array.from(map.values());
-  }, [pagedTxs]);
+    return Array.from(map.values())
+  }, [pagedTxs])
 
   return (
-    <div className="md:rounded-2xl md:border md:bg-card md:p-5 space-y-4">
+    <div className="space-y-4 md:rounded-2xl md:border md:bg-card md:p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">Actividad Reciente</h2>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">{total} transacciones</span>
-          <div className="flex rounded-md border overflow-hidden">
+          <span className="text-xs text-muted-foreground">
+            {total} transacciones
+          </span>
+          <div className="flex overflow-hidden rounded-md border">
             <button
               type="button"
               onClick={() => setView("list")}
               aria-label="Vista de lista"
               className={cn(
-                "px-2.5 py-1.5 flex items-center justify-center transition",
-                view === "list" ? "bg-foreground text-background" : "hover:bg-accent",
+                "flex items-center justify-center px-2.5 py-1.5 transition",
+                view === "list"
+                  ? "bg-foreground text-background"
+                  : "hover:bg-accent"
               )}
             >
               <List className="size-4" />
@@ -146,8 +150,10 @@ export function AccountActivity({ accountId }: { accountId: string }) {
               onClick={() => setView("table")}
               aria-label="Vista de tabla"
               className={cn(
-                "px-2.5 py-1.5 flex items-center justify-center transition",
-                view === "table" ? "bg-foreground text-background" : "hover:bg-accent",
+                "flex items-center justify-center px-2.5 py-1.5 transition",
+                view === "table"
+                  ? "bg-foreground text-background"
+                  : "hover:bg-accent"
               )}
             >
               <Table2 className="size-4" />
@@ -156,14 +162,14 @@ export function AccountActivity({ accountId }: { accountId: string }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-2">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto_auto]">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
             onChange={(e) => {
-              setQ(e.target.value);
-              resetPage();
+              setQ(e.target.value)
+              resetPage()
             }}
             placeholder="Buscar texto o categoría"
             className="pl-9"
@@ -172,8 +178,8 @@ export function AccountActivity({ accountId }: { accountId: string }) {
         <Select
           value={month}
           onValueChange={(v) => {
-            setMonth(v);
-            resetPage();
+            setMonth(v)
+            resetPage()
           }}
         >
           <SelectTrigger className="md:w-[170px]">
@@ -191,8 +197,8 @@ export function AccountActivity({ accountId }: { accountId: string }) {
         <Select
           value={category}
           onValueChange={(v) => {
-            setCategory(v);
-            resetPage();
+            setCategory(v)
+            resetPage()
           }}
         >
           <SelectTrigger className="md:w-[160px]">
@@ -219,10 +225,10 @@ export function AccountActivity({ accountId }: { accountId: string }) {
             type="date"
             value={from}
             onChange={(e) => {
-              setFrom(e.target.value);
-              resetPage();
+              setFrom(e.target.value)
+              resetPage()
             }}
-            className="w-[150px] h-9"
+            className="h-9 w-[150px]"
           />
         </div>
         <div className="space-y-1">
@@ -234,10 +240,10 @@ export function AccountActivity({ accountId }: { accountId: string }) {
             type="date"
             value={to}
             onChange={(e) => {
-              setTo(e.target.value);
-              resetPage();
+              setTo(e.target.value)
+              resetPage()
             }}
-            className="w-[150px] h-9"
+            className="h-9 w-[150px]"
           />
         </div>
         {(from || to || month !== "all") && (
@@ -246,10 +252,10 @@ export function AccountActivity({ accountId }: { accountId: string }) {
             size="sm"
             className="h-9 text-xs text-muted-foreground"
             onClick={() => {
-              setFrom("");
-              setTo("");
-              setMonth("all");
-              resetPage();
+              setFrom("")
+              setTo("")
+              setMonth("all")
+              resetPage()
             }}
           >
             Limpiar fechas
@@ -258,7 +264,7 @@ export function AccountActivity({ accountId }: { accountId: string }) {
       </div>
 
       {total === 0 ? (
-        <div className="text-sm text-muted-foreground py-8 text-center">
+        <div className="py-8 text-center text-sm text-muted-foreground">
           Sin transacciones que coincidan.
         </div>
       ) : view === "table" ? (
@@ -281,7 +287,9 @@ export function AccountActivity({ accountId }: { accountId: string }) {
                         accountType={account?.type}
                         onClick={() => setEditing(t)}
                       />
-                      {idx < group.txs.length - 1 && <Separator className="my-1" />}
+                      {idx < group.txs.length - 1 && (
+                        <Separator className="my-1" />
+                      )}
                     </div>
                   ))}
                 </div>
@@ -290,7 +298,7 @@ export function AccountActivity({ accountId }: { accountId: string }) {
           </div>
 
           {visibleCount < total && (
-            <div className="pt-4 flex justify-center">
+            <div className="flex justify-center pt-4">
               <Button
                 variant="outline"
                 size="sm"
@@ -310,5 +318,5 @@ export function AccountActivity({ accountId }: { accountId: string }) {
         onOpenChange={(o) => !o && setEditing(null)}
       />
     </div>
-  );
+  )
 }

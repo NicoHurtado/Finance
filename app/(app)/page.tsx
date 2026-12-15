@@ -1,25 +1,25 @@
-import { Greeting } from "@/components/home/greeting";
-import { NetWorth } from "@/components/home/net-worth";
-import { NetWorthChartLazy } from "@/components/home/net-worth-chart-lazy";
-import { ExpensesBreakdown } from "@/components/home/expenses-breakdown";
-import { AccountsSlider } from "@/components/accounts/accounts-slider";
-import { ProductList } from "@/components/accounts/product-row";
-import { AccountsStrip } from "@/components/accounts/accounts-strip";
-import { RecentActivity } from "@/components/home/recent-activity";
-import { AddTransactionButton } from "@/components/nav/add-transaction-button";
-import { HomeKpis, HomeWidgetsGrid } from "@/components/home/home-kpis";
-import { ThemeToggle } from "@/components/nav/theme-toggle";
-import { LogoutButton } from "@/components/nav/logout-button";
-import { HomeAccountsPicker } from "@/components/accounts/home-accounts-picker";
+import { Greeting } from "@/components/home/greeting"
+import { NetWorth } from "@/components/home/net-worth"
+import { NetWorthChartLazy } from "@/components/home/net-worth-chart-lazy"
+import { ExpensesBreakdown } from "@/components/home/expenses-breakdown"
+import { AccountsSlider } from "@/components/accounts/accounts-slider"
+import { ProductList } from "@/components/accounts/product-row"
+import { AccountsStrip } from "@/components/accounts/accounts-strip"
+import { RecentActivity } from "@/components/home/recent-activity"
+import { AddTransactionButton } from "@/components/nav/add-transaction-button"
+import { HomeKpis, HomeWidgetsGrid } from "@/components/home/home-kpis"
+import { ThemeToggle } from "@/components/nav/theme-toggle"
+import { LogoutButton } from "@/components/nav/logout-button"
+import { HomeAccountsPicker } from "@/components/accounts/home-accounts-picker"
 
 export default function HomePage() {
   return (
     <>
       {/* MOBILE LAYOUT */}
-      <div className="md:hidden p-4 space-y-5">
+      <div className="space-y-5 p-4 md:hidden">
         <div className="flex items-start justify-between gap-4">
           <Greeting />
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
             <LogoutButton />
           </div>
@@ -38,8 +38,8 @@ export default function HomePage() {
       </div>
 
       {/* DESKTOP DASHBOARD */}
-      <div className="hidden md:block p-6 lg:p-8 space-y-6">
-        <div className="flex items-end justify-between gap-4 flex-wrap">
+      <div className="hidden space-y-6 p-6 md:block lg:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <Greeting />
           <AddTransactionButton />
         </div>
@@ -49,17 +49,17 @@ export default function HomePage() {
         <AccountsStrip actions={<HomeAccountsPicker />} />
 
         <div className="grid grid-cols-12 gap-6">
-          <div className="col-span-12 xl:col-span-8 flex flex-col gap-6">
+          <div className="col-span-12 flex flex-col gap-6 xl:col-span-8">
             <NetWorthChartLazy />
             <ExpensesBreakdown />
           </div>
           <div className="col-span-12 xl:col-span-4">
-            <div className="surface p-4 h-full">
+            <div className="surface h-full p-4">
               <RecentActivity limit={7} />
             </div>
           </div>
         </div>
       </div>
     </>
-  );
+  )
 }

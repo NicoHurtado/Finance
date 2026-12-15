@@ -1,29 +1,33 @@
-"use client";
-import { useState } from "react";
-import { toast } from "sonner";
+"use client"
+import { useState } from "react"
+import { toast } from "sonner"
 import {
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-import { useTransactionsStore } from "@/lib/store/transactions";
-import { formatAccountBalance, formatDebt, formatMoneyLabeled } from "@/lib/finance/format";
-import type { Account, Currency } from "@/lib/types";
-import type { CreditDebts } from "@/lib/finance/credit";
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { cn } from "@/lib/utils"
+import { useTransactionsStore } from "@/lib/store/transactions"
+import {
+  formatAccountBalance,
+  formatDebt,
+  formatMoneyLabeled,
+} from "@/lib/finance/format"
+import type { Account, Currency } from "@/lib/types"
+import type { CreditDebts } from "@/lib/finance/credit"
 
 interface Props {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  account: Account;
-  currentBalance: number;
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  account: Account
+  currentBalance: number
   /** Tarjetas de crédito: deuda en pesos y en dólares, que se ajustan aparte. */
-  creditDebts?: CreditDebts;
+  creditDebts?: CreditDebts
 }
 
 /**
@@ -31,23 +35,29 @@ interface Props {
  * banco y se registra un único movimiento por la diferencia, sin tocar el
  * balance inicial ni tener que cuadrar movimientos a mano.
  */
-export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalance: accountBalance, creditDebts }: Props) {
-  const addTx = useTransactionsStore((s) => s.add);
-  const [value, setValue] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [currency, setCurrency] = useState<Currency>(account.currency);
-  const currentBalance = creditDebts ? creditDebts[currency] : accountBalance;
-  const foreign = account.type === "credit" && currency !== account.currency;
+export function AdjustBalanceDialog({
+  open,
+  onOpenChange,
+  account,
+  currentBalance: accountBalance,
+  creditDebts,
+}: Props) {
+  const addTx = useTransactionsStore((s) => s.add)
+  const [value, setValue] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [currency, setCurrency] = useState<Currency>(account.currency)
+  const currentBalance = creditDebts ? creditDebts[currency] : accountBalance
+  const foreign = account.type === "credit" && currency !== account.currency
 
-  const target = parseFloat(value);
-  const hasValue = value !== "" && !Number.isNaN(target);
-  const delta = hasValue ? target - currentBalance : 0;
+  const target = parseFloat(value)
+  const hasValue = value !== "" && !Number.isNaN(target)
+  const delta = hasValue ? target - currentBalance : 0
 
   const confirm = async () => {
-    if (!hasValue || delta === 0) return;
-    setLoading(true);
+    if (!hasValue || delta === 0) return
+    setLoading(true)
     try {
-      const now = new Date().toISOString();
+      const now = new Date().toISOString()
       if (account.type === "investment") {
         // Inversión: el balance es el último "adjustment" absoluto.
         const saved = await addTx({
@@ -57,8 +67,8 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
           category: "Ajuste",
           description: "Ajuste manual de balance",
           occurredAt: now,
-        });
-        if (!saved) return;
+        })
+        if (!saved) return
       } else if (account.type === "credit") {
         // Crédito: el balance es deuda. Más deuda = gasto, menos deuda = ingreso.
         const saved = await addTx({
@@ -69,8 +79,8 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
           description: "Ajuste manual de balance",
           occurredAt: now,
           ...(foreign ? { currency } : {}),
-        });
-        if (!saved) return;
+        })
+        if (!saved) return
       } else {
         // Débito y renta fija: la diferencia entra o sale como flujo.
         const saved = await addTx({
@@ -80,16 +90,16 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
           category: "Ajuste",
           description: "Ajuste manual de balance",
           occurredAt: now,
-        });
-        if (!saved) return;
+        })
+        if (!saved) return
       }
-      toast.success("Balance ajustado");
-      onOpenChange(false);
-      setValue("");
+      toast.success("Balance ajustado")
+      onOpenChange(false)
+      setValue("")
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,12 +118,14 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
                   key={c}
                   type="button"
                   onClick={() => {
-                    setCurrency(c);
-                    setValue("");
+                    setCurrency(c)
+                    setValue("")
                   }}
                   className={cn(
                     "rounded-md py-1.5 text-sm font-medium transition",
-                    currency === c ? "bg-background shadow-sm" : "text-muted-foreground",
+                    currency === c
+                      ? "bg-background shadow-sm"
+                      : "text-muted-foreground"
                   )}
                 >
                   {c === "COP" ? "Deuda en pesos" : "Deuda en dólares"}
@@ -121,14 +133,18 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
               ))}
             </div>
           )}
-          <div className="rounded-xl bg-muted px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center justify-between rounded-xl bg-muted px-4 py-3">
             <span className="text-sm text-muted-foreground">
               {account.type === "credit" ? "Deuda actual" : "Balance actual"}
             </span>
             <span className="text-base font-bold tabular-nums">
               {account.type === "credit"
                 ? formatDebt(currentBalance, currency)
-                : formatAccountBalance(account.type, currentBalance, account.currency)}
+                : formatAccountBalance(
+                    account.type,
+                    currentBalance,
+                    account.currency
+                  )}
             </span>
           </div>
 
@@ -148,14 +164,20 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
           </div>
 
           {hasValue && (
-            <div className="text-sm flex items-center justify-between px-1">
+            <div className="flex items-center justify-between px-1 text-sm">
               <span className="text-muted-foreground">Diferencia</span>
               <span
                 className={cn(
                   "font-semibold tabular-nums",
                   delta === 0 && "text-muted-foreground",
-                  delta > 0 && (account.type === "credit" ? "text-destructive" : "text-positive"),
-                  delta < 0 && (account.type === "credit" ? "text-positive" : "text-destructive"),
+                  delta > 0 &&
+                    (account.type === "credit"
+                      ? "text-destructive"
+                      : "text-positive"),
+                  delta < 0 &&
+                    (account.type === "credit"
+                      ? "text-positive"
+                      : "text-destructive")
                 )}
               >
                 {delta > 0 ? "+" : delta < 0 ? "-" : ""}
@@ -169,11 +191,14 @@ export function AdjustBalanceDialog({ open, onOpenChange, account, currentBalanc
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button disabled={!hasValue || delta === 0 || loading} onClick={confirm}>
+          <Button
+            disabled={!hasValue || delta === 0 || loading}
+            onClick={confirm}
+          >
             Ajustar
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

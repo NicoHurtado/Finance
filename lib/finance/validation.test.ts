@@ -39,7 +39,10 @@ describe("account validation", () => {
       type: "credit",
       lastSyncAt: "2026-01-01",
     })
-    expect(patch).toEqual({ $set: { name: "CDT" }, unset: ["isGoal", "goalTarget"] })
+    expect(patch).toEqual({
+      $set: { name: "CDT" },
+      unset: ["isGoal", "goalTarget"],
+    })
   })
 
   it("never unsets a required field", () => {
@@ -48,22 +51,40 @@ describe("account validation", () => {
 })
 
 describe("subscription validation", () => {
-  const sub = { accountId: "a1", name: "Netflix", amount: 30000, currency: "COP", category: "Facturas", billingDay: 31 }
+  const sub = {
+    accountId: "a1",
+    name: "Netflix",
+    amount: 30000,
+    currency: "COP",
+    category: "Facturas",
+    billingDay: 31,
+  }
 
   it("defaults to active and rejects impossible billing days", () => {
     expect(newSubscriptionSchema.parse(sub).active).toBe(true)
-    expect(() => newSubscriptionSchema.parse({ ...sub, billingDay: 32 })).toThrow()
+    expect(() =>
+      newSubscriptionSchema.parse({ ...sub, billingDay: 32 })
+    ).toThrow()
   })
 
   it("never lets the client set lastChargedMonth", () => {
-    expect(subscriptionPatchSchema.parse({ lastChargedMonth: "2026-12", active: false })).toEqual({ active: false })
+    expect(
+      subscriptionPatchSchema.parse({
+        lastChargedMonth: "2026-12",
+        active: false,
+      })
+    ).toEqual({ active: false })
   })
 })
 
 describe("dates", () => {
   it("stores movement dates as ISO UTC", () => {
     const tx = parseTransaction({
-      id: "t", accountId: "a", kind: "expense", amount: 1, category: "Otro",
+      id: "t",
+      accountId: "a",
+      kind: "expense",
+      amount: 1,
+      category: "Otro",
       occurredAt: "2026-01-01T10:00:00-05:00",
     })
     expect(tx.occurredAt).toBe("2026-01-01T15:00:00.000Z")

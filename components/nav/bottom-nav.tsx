@@ -31,9 +31,7 @@ function NavLink({
       prefetch
       className={cn(
         "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium tracking-[-0.005em] transition-colors",
-        active
-          ? "text-foreground font-semibold"
-          : "text-muted-foreground"
+        active ? "font-semibold text-foreground" : "text-muted-foreground"
       )}
     >
       <Icon className="size-5" strokeWidth={active ? 2.1 : 1.75} />

@@ -110,7 +110,9 @@ export const useTransactionsStore = create<State>()((set, get) => ({
     try {
       const res = await fetch("/api/transactions", { cache: "no-store" })
       if (!res.ok) return 0
-      const server = ((await res.json()) as Transaction[]).map(normalizeTransaction)
+      const server = ((await res.json()) as Transaction[]).map(
+        normalizeTransaction
+      )
       let added: Transaction[] = []
       // Only append unknown ids: never overwrite local optimistic edits/deletes
       // that may still be in flight.

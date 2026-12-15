@@ -151,7 +151,10 @@ export default function CuentasPage() {
                     <span
                       className={`text-sm font-semibold tabular-nums ${isCredit ? "text-destructive" : ""}`}
                     >
-                      {formatSignedMoney(isCredit ? -subtotal : subtotal, currency)}
+                      {formatSignedMoney(
+                        isCredit ? -subtotal : subtotal,
+                        currency
+                      )}
                     </span>
                   }
                 >
@@ -196,9 +199,7 @@ export default function CuentasPage() {
                             {formatAccountBalance(
                               a.type,
                               bal,
-                              a.currency === "USD" && !usdToCop
-                                ? "USD"
-                                : "COP"
+                              a.currency === "USD" && !usdToCop ? "USD" : "COP"
                             )}
                           </div>
                           {usdNote && (

@@ -2,7 +2,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useMemo } from "react"
-import { BarChart3, LayoutGrid, ListOrdered, LogOut, Wallet } from "lucide-react"
+import {
+  BarChart3,
+  LayoutGrid,
+  ListOrdered,
+  LogOut,
+  Wallet,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useSettingsStore } from "@/lib/store/settings"
 import { useAccountsStore } from "@/lib/store/accounts"
@@ -22,8 +28,10 @@ const ITEMS = [
 function compactCop(n: number): string {
   const abs = Math.abs(n)
   const sign = n < 0 ? "-" : ""
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 2 })}M`
-  if (abs >= 1e3) return `${sign}$${Math.round(abs / 1e3).toLocaleString("es-CO")}K`
+  if (abs >= 1e6)
+    return `${sign}$${(abs / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 2 })}M`
+  if (abs >= 1e3)
+    return `${sign}$${Math.round(abs / 1e3).toLocaleString("es-CO")}K`
   return `${sign}$${Math.round(abs).toLocaleString("es-CO")}`
 }
 
@@ -77,9 +85,15 @@ export function Sidebar() {
         <div className="flex flex-col gap-0.5">
           {ITEMS.map((it) => {
             const Icon = it.icon
-            const active = it.href === "/" ? pathname === "/" : pathname.startsWith(it.href)
+            const active =
+              it.href === "/" ? pathname === "/" : pathname.startsWith(it.href)
             return (
-              <Link key={it.href} href={it.href} prefetch className={linkClass(active)}>
+              <Link
+                key={it.href}
+                href={it.href}
+                prefetch
+                className={linkClass(active)}
+              >
                 <Icon className="size-4" strokeWidth={1.8} />
                 {it.label}
               </Link>
@@ -94,9 +108,15 @@ export function Sidebar() {
               {investments.map(({ account, valueCop }) => {
                 const href = `/cuentas/${account.id}`
                 return (
-                  <Link key={account.id} href={href} className={linkClass(pathname === href)}>
+                  <Link
+                    key={account.id}
+                    href={href}
+                    className={linkClass(pathname === href)}
+                  >
                     <InstitutionLogo account={account} size={16} />
-                    <span className="min-w-0 flex-1 truncate">{account.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {account.name}
+                    </span>
                     <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                       {compactCop(valueCop)}
                     </span>
@@ -114,7 +134,9 @@ export function Sidebar() {
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-medium">{userName}</div>
-          <div className="text-[11px] text-muted-foreground">Cuenta personal</div>
+          <div className="text-[11px] text-muted-foreground">
+            Cuenta personal
+          </div>
         </div>
         <button
           type="button"
