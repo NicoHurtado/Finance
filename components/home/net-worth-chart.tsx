@@ -25,6 +25,7 @@ import { useExchangeRateStore } from "@/lib/store/exchange-rate"
 import { netWorth, transactionAmountInBase } from "@/lib/finance/net-worth"
 import { formatMoney } from "@/lib/finance/format"
 import { cn } from "@/lib/utils"
+import { txTime } from "@/lib/finance/time"
 
 /** Compact tick label, e.g. 8500000 -> "$8.5M", 24900 -> "$25K". */
 function compactMoney(v: number): string {
@@ -98,7 +99,7 @@ export function NetWorthChart() {
     // point is computed from the prefix slice (all txs up to that date), since
     // the balance helpers just sum whatever txs they receive.
     const sorted = txs
-      .map((t) => ({ t, time: new Date(t.occurredAt).getTime() }))
+      .map((t) => ({ t, time: txTime(t) }))
       .sort((a, b) => a.time - b.time)
     const sortedTxs = sorted.map((x) => x.t)
 

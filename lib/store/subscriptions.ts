@@ -1,5 +1,6 @@
 "use client"
 import { create } from "zustand"
+import { writeFetch } from "./sync"
 import { v4 as uuid } from "uuid"
 import { toast } from "sonner"
 import type { Subscription } from "@/lib/types"
@@ -56,7 +57,7 @@ export const useSubscriptionsStore = create<State>()((set, get) => ({
       createdAt: new Date().toISOString(),
     }
     set({ subscriptions: [sub, ...prev] })
-    void fetch("/api/subscriptions", {
+    void writeFetch("/api/subscriptions", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(sub),
@@ -86,7 +87,7 @@ export const useSubscriptionsStore = create<State>()((set, get) => ({
       return optimistic
     })
     set({ subscriptions })
-    void fetch(`/api/subscriptions/${id}`, {
+    void writeFetch(`/api/subscriptions/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(patch),
@@ -110,7 +111,7 @@ export const useSubscriptionsStore = create<State>()((set, get) => ({
     const prev = get().subscriptions
     const removed = prev.find((item) => item.id === id)
     set({ subscriptions: prev.filter((s) => s.id !== id) })
-    void fetch(`/api/subscriptions/${id}`, { method: "DELETE" })
+    void writeFetch(`/api/subscriptions/${id}`, { method: "DELETE" })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
       })

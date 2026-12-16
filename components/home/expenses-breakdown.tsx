@@ -15,6 +15,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { txTime } from "@/lib/finance/time"
 
 const RANGES = [
   { key: "month", label: "Este mes" },
@@ -48,8 +49,8 @@ export function ExpensesBreakdown() {
     txs
       .filter((t) => {
         if (t.kind !== "expense") return false
-        const d = new Date(t.occurredAt)
-        return d >= from && d <= to
+        const time = txTime(t)
+        return time >= from.getTime() && time <= to.getTime()
       })
       .forEach((t) =>
         m.set(

@@ -34,6 +34,7 @@ import {
   type WidgetId,
 } from "@/lib/finance/home-widgets"
 import type { Account, Transaction } from "@/lib/types"
+import { txTime } from "@/lib/finance/time"
 
 export interface SummaryWidget {
   id: WidgetId
@@ -137,13 +138,15 @@ export function useHomeSummary() {
     const now = new Date()
     const monthStart = startOfMonth(now)
     const past = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+    const pastTime = past.getTime()
+    const monthStartTime = monthStart.getTime()
     let expense = 0
     let income = 0
     const pastTransactions: Transaction[] = []
     for (const t of txs) {
-      const occurredAt = new Date(t.occurredAt)
-      if (occurredAt <= past) pastTransactions.push(t)
-      if (occurredAt < monthStart) continue
+      const occurredAt = txTime(t)
+      if (occurredAt <= pastTime) pastTransactions.push(t)
+      if (occurredAt < monthStartTime) continue
       if (t.kind === "expense") expense += transactionAmountInBase(t, usdToCop)
       else if (t.kind === "income")
         income += transactionAmountInBase(t, usdToCop)

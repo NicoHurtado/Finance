@@ -1,4 +1,5 @@
 import type { FixedIncomeAccount, Transaction } from "@/lib/types"
+import { txTime } from "./time"
 
 const DAY_MS = 1000 * 60 * 60 * 24
 
@@ -31,7 +32,7 @@ function contributions(
   ]
   for (const t of txs) {
     if (t.accountId !== account.id) continue
-    const date = new Date(t.occurredAt)
+    const date = new Date(txTime(t))
     const amount = Math.abs(t.amount)
     if (t.kind === "income") list.push({ date, amount })
     else if (t.kind === "transfer")

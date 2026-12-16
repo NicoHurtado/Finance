@@ -21,6 +21,7 @@ export function collapseTransferPairs(txs: Transaction[]): Transaction[] {
     }
     out.push(t)
   }
+  const firstPassCount = out.length
   // Segunda pasada: pares cuya pata "out" no está en este conjunto
   // (p.ej. filtrada por periodo) — rescatar la "in" para no perderlos.
   for (const t of txs) {
@@ -34,6 +35,10 @@ export function collapseTransferPairs(txs: Transaction[]): Transaction[] {
       out.push(t)
     }
   }
-  // Mantener el orden original (por fecha) tras los rescates.
-  return out.sort((a, b) => txs.indexOf(a) - txs.indexOf(b))
+  // Mantener el orden original (por fecha) tras los rescates. Sin rescates no
+  // hay nada que reordenar. Las posiciones se calculan una vez: un indexOf
+  // dentro del comparador volvía esto cuadrático con miles de movimientos.
+  if (out.length === firstPassCount) return out
+  const position = new Map(txs.map((t, i) => [t, i]))
+  return out.sort((a, b) => position.get(a)! - position.get(b)!)
 }

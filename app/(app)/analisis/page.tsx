@@ -30,6 +30,8 @@ import { useExchangeRateStore } from "@/lib/store/exchange-rate"
 import { cn } from "@/lib/utils"
 import { CategoryMonthDiff } from "@/components/analysis/category-month-diff"
 import { PageHeader } from "@/components/nav/page-header"
+import { txTime } from "@/lib/finance/time"
+import { DeferUntilVisible } from "@/components/defer-until-visible"
 
 const TYPE_LABEL = {
   debit: "Débito",
@@ -109,7 +111,7 @@ export default function AnalisisPage() {
     const map = new Map<string, number>()
     categories.forEach((c) => map.set(c.name, 0))
     txs
-      .filter((t) => t.kind === "expense" && new Date(t.occurredAt) >= fromDate)
+      .filter((t) => t.kind === "expense" && txTime(t) >= fromDate.getTime())
       .forEach((t) =>
         map.set(
           t.category,
@@ -131,9 +133,7 @@ export default function AnalisisPage() {
   const totalIncome = useMemo(
     () =>
       txs
-        .filter(
-          (t) => t.kind === "income" && new Date(t.occurredAt) >= fromDate
-        )
+        .filter((t) => t.kind === "income" && txTime(t) >= fromDate.getTime())
         .reduce((s, t) => s + transactionAmountInBase(t, usdToCop), 0),
     [txs, fromDate, usdToCop]
   )
@@ -224,37 +224,46 @@ export default function AnalisisPage() {
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-6">
-              <ChartContainer
-                config={distributionConfig}
-                className="h-56 w-56 shrink-0"
+              {/* Las gráficas se montan justo después de pintar la página
+                  (o al acercarse a la pantalla): abrir Análisis no espera a
+                  recharts. */}
+              <DeferUntilVisible
+                placeholder={
+                  <div className="h-56 w-56 shrink-0 animate-pulse rounded-full bg-muted/60" />
+                }
               >
-                <PieChart>
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        formatter={(v) => formatMoney(Number(v), currency)}
-                      />
-                    }
-                  />
-                  <Pie
-                    data={distribution}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={55}
-                    outerRadius={85}
-                    strokeWidth={0}
-                    paddingAngle={3}
-                    cornerRadius={7}
-                  >
-                    {distribution.map((d) => (
-                      <Cell
-                        key={d.key}
-                        fill={TYPE_COLOR[d.key as keyof typeof TYPE_COLOR]}
-                      />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ChartContainer>
+                <ChartContainer
+                  config={distributionConfig}
+                  className="h-56 w-56 shrink-0"
+                >
+                  <PieChart>
+                    <ChartTooltip
+                      content={
+                        <ChartTooltipContent
+                          formatter={(v) => formatMoney(Number(v), currency)}
+                        />
+                      }
+                    />
+                    <Pie
+                      data={distribution}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={55}
+                      outerRadius={85}
+                      strokeWidth={0}
+                      paddingAngle={3}
+                      cornerRadius={7}
+                    >
+                      {distribution.map((d) => (
+                        <Cell
+                          key={d.key}
+                          fill={TYPE_COLOR[d.key as keyof typeof TYPE_COLOR]}
+                        />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ChartContainer>
+              </DeferUntilVisible>
               <div className="min-w-[220px] flex-1 space-y-2">
                 {distribution.map((d) => (
                   <div
@@ -299,40 +308,46 @@ export default function AnalisisPage() {
               Sin gastos en el período.
             </div>
           ) : (
-            <ChartContainer config={categoryConfig} className="h-64 w-full">
-              <BarChart
-                data={categoryTotals}
-                layout="vertical"
-                margin={{ left: 12 }}
-              >
-                <CartesianGrid
-                  horizontal={false}
-                  stroke="var(--border)"
-                  strokeDasharray="3 3"
-                />
-                <XAxis type="number" hide />
-                <YAxis
-                  dataKey="category"
-                  type="category"
-                  tickLine={false}
-                  axisLine={false}
-                  width={100}
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      formatter={(v) => formatMoney(Number(v), currency)}
-                    />
-                  }
-                />
-                <Bar dataKey="amount" radius={[8, 8, 8, 8]} maxBarSize={32}>
-                  {categoryTotals.map((d) => (
-                    <Cell key={d.category} fill={d.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
+            <DeferUntilVisible
+              placeholder={
+                <div className="h-64 w-full animate-pulse rounded-xl bg-muted/60" />
+              }
+            >
+              <ChartContainer config={categoryConfig} className="h-64 w-full">
+                <BarChart
+                  data={categoryTotals}
+                  layout="vertical"
+                  margin={{ left: 12 }}
+                >
+                  <CartesianGrid
+                    horizontal={false}
+                    stroke="var(--border)"
+                    strokeDasharray="3 3"
+                  />
+                  <XAxis type="number" hide />
+                  <YAxis
+                    dataKey="category"
+                    type="category"
+                    tickLine={false}
+                    axisLine={false}
+                    width={100}
+                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                  />
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        formatter={(v) => formatMoney(Number(v), currency)}
+                      />
+                    }
+                  />
+                  <Bar dataKey="amount" radius={[8, 8, 8, 8]} maxBarSize={32}>
+                    {categoryTotals.map((d) => (
+                      <Cell key={d.category} fill={d.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            </DeferUntilVisible>
           )}
         </div>
       </div>

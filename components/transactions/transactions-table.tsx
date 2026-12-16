@@ -25,6 +25,7 @@ import { useAccountsStore } from "@/lib/store/accounts"
 import { cn } from "@/lib/utils"
 import type { Currency, Transaction } from "@/lib/types"
 import { TransactionEditDialog } from "./transaction-edit-dialog"
+import { byNewest } from "@/lib/finance/time"
 
 const PAGE_SIZES = [10, 25, 50, 100]
 
@@ -40,13 +41,7 @@ export function TransactionsTable({
   const [pageSize, setPageSize] = useState(25)
   const [editing, setEditing] = useState<Transaction | null>(null)
 
-  const sorted = useMemo(
-    () =>
-      [...txs].sort(
-        (a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt)
-      ),
-    [txs]
-  )
+  const sorted = useMemo(() => [...txs].sort(byNewest), [txs])
 
   const total = sorted.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))

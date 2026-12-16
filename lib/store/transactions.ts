@@ -1,5 +1,6 @@
 "use client"
 import { create } from "zustand"
+import { writeFetch } from "./sync"
 import { v4 as uuid } from "uuid"
 import { toast } from "sonner"
 import type { Currency, Installments, Transaction } from "@/lib/types"
@@ -138,7 +139,7 @@ export const useTransactionsStore = create<State>()((set, get) => ({
     set({ transactions, txsByAccountId: buildIndex(transactions) })
     void (async () => {
       try {
-        const res = await fetch("/api/transactions", {
+        const res = await writeFetch("/api/transactions", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(tx),
@@ -165,7 +166,7 @@ export const useTransactionsStore = create<State>()((set, get) => ({
     set({ transactions, txsByAccountId: buildIndex(transactions) })
     void (async () => {
       try {
-        const res = await fetch("/api/transactions", {
+        const res = await writeFetch("/api/transactions", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(added),
@@ -227,7 +228,7 @@ export const useTransactionsStore = create<State>()((set, get) => ({
     set({ transactions, txsByAccountId: buildIndex(transactions) })
 
     const patchReq = (txId: string, body: TransactionPatch) =>
-      fetch(`/api/transactions/${txId}`, {
+      writeFetch(`/api/transactions/${txId}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
@@ -272,7 +273,9 @@ export const useTransactionsStore = create<State>()((set, get) => ({
     void (async () => {
       try {
         // El API borra las dos patas de un traslado en una sola operación.
-        const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" })
+        const res = await writeFetch(`/api/transactions/${id}`, {
+          method: "DELETE",
+        })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
       } catch {
         set((state) => {

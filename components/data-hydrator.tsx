@@ -3,43 +3,21 @@ import { useEffect } from "react"
 import { toast } from "sonner"
 import { useAccountsStore } from "@/lib/store/accounts"
 import { useTransactionsStore } from "@/lib/store/transactions"
-import { useSettingsStore } from "@/lib/store/settings"
-import { useCategoriesStore } from "@/lib/store/categories"
 import { useExchangeRateStore } from "@/lib/store/exchange-rate"
-import { useSubscriptionsStore } from "@/lib/store/subscriptions"
+import { allFresh, hydrateAll } from "@/lib/store/bootstrap"
 
 export function DataHydrator() {
-  const hydrateAccounts = useAccountsStore((s) => s.hydrate)
-  const hydrateTxs = useTransactionsStore((s) => s.hydrate)
-  const hydrateSettings = useSettingsStore((s) => s.hydrate)
-  const hydrateCategories = useCategoriesStore((s) => s.hydrate)
-  const hydrateExchangeRate = useExchangeRateStore((s) => s.hydrate)
-  const hydrateSubscriptions = useSubscriptionsStore((s) => s.hydrate)
-
   useEffect(() => {
-    function hydrateAll() {
-      // Each hydrate() is a no-op once its store is loaded, so this is cheap.
-      void hydrateAccounts()
-      void hydrateTxs()
-      void hydrateSettings()
-      void hydrateCategories()
-      void hydrateExchangeRate()
-      void hydrateSubscriptions()
-    }
-
-    hydrateAll()
+    // La TRM no depende de la base: se pide (o se lee de su caché) ya. Los
+    // datos del usuario llegan con el HTML (StoreSeeder), que es quien llama a
+    // la API si el servidor no los pudo leer.
+    void useExchangeRateStore.getState().hydrate()
 
     // Self-heal: if a load failed (e.g. DB was unreachable), keep retrying every
-    // 10s until every store is loaded, then stop. Recovers without a manual reload.
+    // 10s until every store is loaded with fresh data, then stop. Recovers
+    // without a manual reload. Each hydrate() is a no-op once its store is loaded.
     const interval = setInterval(() => {
-      const allLoaded =
-        useAccountsStore.getState().loaded &&
-        useTransactionsStore.getState().loaded &&
-        useSettingsStore.getState().loaded &&
-        useCategoriesStore.getState().loaded &&
-        useExchangeRateStore.getState().loaded &&
-        useSubscriptionsStore.getState().loaded
-      if (allLoaded) {
+      if (allFresh()) {
         clearInterval(interval)
         return
       }
@@ -47,14 +25,7 @@ export function DataHydrator() {
     }, 10_000)
 
     return () => clearInterval(interval)
-  }, [
-    hydrateAccounts,
-    hydrateTxs,
-    hydrateSettings,
-    hydrateCategories,
-    hydrateExchangeRate,
-    hydrateSubscriptions,
-  ])
+  }, [])
 
   // Movements and accounts can be created from another device (or by the
   // subscriptions cron) while the app is closed. Pull both whenever the PWA

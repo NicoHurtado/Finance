@@ -10,6 +10,7 @@ import { useCategoriesStore } from "@/lib/store/categories"
 import { getCategoryIcon } from "@/lib/finance/categories"
 import { formatMoney } from "@/lib/finance/format"
 import { cn } from "@/lib/utils"
+import { txTime } from "@/lib/finance/time"
 
 export function CategoryMonthDiff() {
   const txs = useTransactionsStore((s) => s.transactions)
@@ -36,7 +37,7 @@ export function CategoryMonthDiff() {
     txs
       .filter((t) => t.kind === "expense")
       .forEach((t) => {
-        const d = new Date(t.occurredAt)
+        const d = new Date(txTime(t))
         if (inRange(d, thisStart, thisEnd)) {
           thisMonth.set(
             t.category,

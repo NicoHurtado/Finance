@@ -1,4 +1,5 @@
 import type { Installments, Transaction } from "@/lib/types"
+import { txTime } from "./time"
 
 export const MAX_INSTALLMENTS = 72
 
@@ -85,7 +86,7 @@ export function installmentStatus(
   now: Date = new Date()
 ): InstallmentStatus {
   const plan = installmentPlan(tx.amount, installments)
-  const elapsed = monthIndex(now) - monthIndex(new Date(tx.occurredAt))
+  const elapsed = monthIndex(now) - monthIndex(new Date(txTime(tx)))
   const paid = Math.min(plan.count, Math.max(0, elapsed - 1))
   const finished = elapsed > plan.count
   const capital = remainingCapital(tx.amount, installments, paid)
@@ -133,7 +134,7 @@ export function creditPaymentSummary(
   const active: DeferredPurchase[] = []
   for (const tx of txs) {
     if (tx.kind !== "expense" || !isDeferred(tx.installments)) continue
-    if (new Date(tx.occurredAt).getTime() > nowTime) continue
+    if (txTime(tx) > nowTime) continue
     const status = installmentStatus(tx, tx.installments, now)
     if (status.finished) continue
     active.push({ tx, installments: tx.installments, status })

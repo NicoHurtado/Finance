@@ -37,6 +37,7 @@ export function TriiSyncField({
           efectivo y acciones de EE. UU.; los dólares se pasan a pesos con la
           TRM del día). Usa el token personal de{" "}
           <Link
+            prefetch
             href="/cuentas/mensajes"
             className="underline underline-offset-2"
           >

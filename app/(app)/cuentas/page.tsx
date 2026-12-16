@@ -65,17 +65,17 @@ export default function CuentasPage() {
     <div className="p-4 md:p-8">
       <div className="space-y-6">
         <PageHeader eyebrow="Portafolio" title="Cuentas">
-          <Link href="/cuentas/mensajes">
+          <Link prefetch href="/cuentas/mensajes">
             <Button variant="outline" size="sm" className="gap-1">
               <MessageSquareText className="size-4" /> Mensajes
             </Button>
           </Link>
-          <Link href="/cuentas/suscripciones">
+          <Link prefetch href="/cuentas/suscripciones">
             <Button variant="outline" size="sm" className="gap-1">
               <Repeat className="size-4" /> Suscripciones
             </Button>
           </Link>
-          <Link href="/cuentas/nueva">
+          <Link prefetch href="/cuentas/nueva">
             <Button size="sm" className="gap-1">
               <Plus className="size-4" /> Nueva cuenta
             </Button>
@@ -179,6 +179,7 @@ export default function CuentasPage() {
                         : a.institution
                     return (
                       <Link
+                        prefetch
                         key={a.id}
                         href={`/cuentas/${a.id}`}
                         className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-accent/50"

@@ -1,5 +1,6 @@
 "use client"
 import { create } from "zustand"
+import { writeFetch } from "./sync"
 import { v4 as uuid } from "uuid"
 import { toast } from "sonner"
 import type { Account } from "@/lib/types"
@@ -109,7 +110,7 @@ export const useAccountsStore = create<State>()((set, get) => ({
     const account = { ...data, id, createdAt } as Account
     const accounts = sortAccounts([...get().accounts, account])
     set({ accounts, activeAccounts: deriveActive(accounts) })
-    void fetch("/api/accounts", {
+    void writeFetch("/api/accounts", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(account),
@@ -137,7 +138,7 @@ export const useAccountsStore = create<State>()((set, get) => ({
       return optimistic
     })
     set({ accounts, activeAccounts: deriveActive(accounts) })
-    void fetch(`/api/accounts/${id}`, {
+    void writeFetch(`/api/accounts/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(patch),
@@ -161,7 +162,7 @@ export const useAccountsStore = create<State>()((set, get) => ({
       })
   },
   setHomeVisibility: async (id, visible) => {
-    const res = await fetch(`/api/accounts/${id}`, {
+    const res = await writeFetch(`/api/accounts/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ showOnHome: visible }),
@@ -190,7 +191,7 @@ export const useAccountsStore = create<State>()((set, get) => ({
     )
     set({ accounts, activeAccounts: deriveActive(accounts) })
     try {
-      const res = await fetch("/api/accounts/order", {
+      const res = await writeFetch("/api/accounts/order", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ids }),
@@ -204,7 +205,7 @@ export const useAccountsStore = create<State>()((set, get) => ({
   remove: async (id) => {
     // Borrar es destructivo y poco frecuente: se espera al servidor (que
     // también borra sus movimientos y suscripciones) antes de quitarla.
-    const res = await fetch(`/api/accounts/${id}`, { method: "DELETE" })
+    const res = await writeFetch(`/api/accounts/${id}`, { method: "DELETE" })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     set((state) => {
       const accounts = state.accounts.filter((a) => a.id !== id)

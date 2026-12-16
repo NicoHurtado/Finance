@@ -143,6 +143,7 @@ export default function NuevaCuentaPage() {
     <div className="space-y-6 p-4 md:p-8">
       <div className="space-y-3">
         <Link
+          prefetch
           href="/cuentas"
           className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[-0.005em] text-muted-foreground transition-colors hover:text-foreground"
         >

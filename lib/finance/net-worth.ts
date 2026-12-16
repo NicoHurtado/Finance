@@ -2,6 +2,7 @@ import type { Account, Currency, Transaction } from "@/lib/types"
 import { accountBalance, txCurrency } from "./credit"
 import { fixedIncomeBalance } from "./fixed-income"
 import { creditPaymentSummary } from "./installments"
+import { txTime } from "./time"
 
 export function computeAccountBalance(
   account: Account,
@@ -184,7 +185,8 @@ export function monthlyChangePct(
   usdToCop?: number | null
 ): number {
   const past = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-  const txsPast = txs.filter((t) => new Date(t.occurredAt) <= past)
+  const pastTime = past.getTime()
+  const txsPast = txs.filter((t) => txTime(t) <= pastTime)
   const current = portfolioTotals(accounts, txs, now, usdToCop).netWorth
   const previous = portfolioTotals(accounts, txsPast, past, usdToCop).netWorth
   if (previous === 0) return 0

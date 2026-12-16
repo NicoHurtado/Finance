@@ -39,7 +39,7 @@ export default function SuscripcionesPage() {
           title="Suscripciones"
           subtitle="Se registran solas cada mes en la fecha de cobro."
         >
-          <Link href="/cuentas">
+          <Link prefetch href="/cuentas">
             <Button variant="outline" size="sm" className="gap-1">
               <ArrowLeft className="size-4" /> Cuentas
             </Button>

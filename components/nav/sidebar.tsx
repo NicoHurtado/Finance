@@ -1,4 +1,5 @@
 "use client"
+import { clearSnapshot } from "@/lib/store/snapshot"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useMemo } from "react"
@@ -16,6 +17,7 @@ import { useTransactionsStore } from "@/lib/store/transactions"
 import { useExchangeRateStore } from "@/lib/store/exchange-rate"
 import { investmentProducts } from "@/lib/finance/net-worth"
 import { InstitutionLogo } from "@/components/accounts/institution-logo"
+import { useIsDesktop } from "@/hooks/use-media-query"
 
 const ITEMS = [
   { href: "/", label: "Inicio", icon: LayoutGrid },
@@ -44,6 +46,12 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 export function Sidebar() {
+  // En el celular está escondida: no se monta (ni calcula saldos) para nada.
+  if (useIsDesktop() === false) return null
+  return <SidebarContent />
+}
+
+function SidebarContent() {
   const pathname = usePathname()
   const userName = useSettingsStore((s) => s.userName)
   const accounts = useAccountsStore((s) => s.activeAccounts)
@@ -56,6 +64,8 @@ export function Sidebar() {
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" })
+    // La copia local de los datos no se queda en el dispositivo.
+    clearSnapshot()
     // Full-page load so the next user can't inherit this user's in-memory stores.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/login")
@@ -71,7 +81,11 @@ export function Sidebar() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r bg-sidebar px-2.5 py-3.5 md:flex">
-      <Link href="/" className="flex h-7 items-center gap-2.5 px-1.5 pb-2">
+      <Link
+        prefetch
+        href="/"
+        className="flex h-7 items-center gap-2.5 px-1.5 pb-2"
+      >
         <span className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.02em]">
           {userName.trim() || "Mis finanzas"}
         </span>
@@ -109,6 +123,7 @@ export function Sidebar() {
                 const href = `/cuentas/${account.id}`
                 return (
                   <Link
+                    prefetch
                     key={account.id}
                     href={href}
                     className={linkClass(pathname === href)}

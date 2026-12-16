@@ -1,4 +1,5 @@
 "use client"
+import { clearSnapshot } from "@/lib/store/snapshot"
 import { useState } from "react"
 import { LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -11,6 +12,8 @@ export function LogoutButton({ className }: { className?: string }) {
     setLoading(true)
     try {
       await fetch("/api/auth/logout", { method: "POST" })
+      // La copia local de los datos no se queda en el dispositivo.
+      clearSnapshot()
       // Full-page load so the next user can't inherit this user's in-memory stores.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/login")

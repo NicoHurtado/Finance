@@ -23,6 +23,7 @@ import { isSyncTx } from "@/lib/finance/sync"
 import { cn } from "@/lib/utils"
 
 import { Separator } from "@/components/ui/separator"
+import { byNewest } from "@/lib/finance/time"
 
 const PAGE_SIZE = 15
 
@@ -81,7 +82,7 @@ export function AccountActivity({ accountId }: { accountId: string }) {
         if (to && key > to) return false
         return true
       })
-      .sort((a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt))
+      .sort(byNewest)
   }, [txs, q, from, to, month, category])
 
   const total = filtered.length

@@ -2,6 +2,7 @@
 import { use, useState, useCallback, useMemo } from "react"
 import { startOfMonth } from "date-fns"
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Pencil, Plus, Scale } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -40,7 +41,6 @@ import { TransferToFixedIncomeDialog } from "@/components/accounts/transfer-to-f
 import { useExchangeRateStore } from "@/lib/store/exchange-rate"
 import { AccountActivity } from "@/components/accounts/account-activity"
 import { AdjustBalanceDialog } from "@/components/accounts/adjust-balance-dialog"
-import { InvestmentBalanceChart } from "@/components/accounts/investment-balance-chart"
 import { SyncStatus } from "@/components/accounts/sync-status"
 import { InvestmentHoldings } from "@/components/accounts/investment-holdings"
 import { splitHoldings } from "@/lib/finance/sync"
@@ -48,6 +48,18 @@ import { InstallmentPurchases } from "@/components/accounts/installment-purchase
 import { creditPaymentSummary } from "@/lib/finance/installments"
 import type { CreditDebts } from "@/lib/finance/credit"
 import type { Currency } from "@/lib/types"
+import { txTime } from "@/lib/finance/time"
+
+// recharts pesa cientos de KB y solo lo usan las cuentas de inversión: se
+// carga aparte para que abrir cualquier otra cuenta no lo descargue ni lo
+// ejecute. Va al final de la página, así que no necesita esqueleto.
+const InvestmentBalanceChart = dynamic(
+  () =>
+    import("@/components/accounts/investment-balance-chart").then(
+      (m) => m.InvestmentBalanceChart
+    ),
+  { ssr: false }
+)
 
 export default function AccountDetailPage({
   params,
@@ -83,12 +95,12 @@ export default function AccountDetailPage({
 
   // Month-to-date flow summary for the account (used to fill the debit detail).
   const monthStats = useMemo(() => {
-    const ms = startOfMonth(new Date())
+    const ms = startOfMonth(new Date()).getTime()
     let income = 0
     let expense = 0
     let count = 0
     for (const t of txs) {
-      if (new Date(t.occurredAt) < ms) continue
+      if (txTime(t) < ms) continue
       count++
       // Las cifras del mes van en la moneda de la cuenta; los movimientos de
       // una tarjeta en la otra moneda solo cuentan como movimiento.
@@ -347,6 +359,7 @@ export default function AccountDetailPage({
             <Scale className="size-4" />
           </button>
           <Link
+            prefetch
             href={`/cuentas/${account.id}/editar`}
             className="flex size-9 items-center justify-center rounded-full hover:bg-muted"
             aria-label="Editar"

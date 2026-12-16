@@ -8,6 +8,7 @@ import { TransactionItem } from "./transaction-item"
 import { TransactionEditDialog } from "./transaction-edit-dialog"
 import { formatMoney } from "@/lib/finance/format"
 import type { Currency, Transaction } from "@/lib/types"
+import { byNewest } from "@/lib/finance/time"
 
 function dayLabel(d: Date): string {
   if (isToday(d)) return "HOY"
@@ -28,9 +29,7 @@ export function TransactionList({
 }) {
   const [editing, setEditing] = useState<Transaction | null>(null)
   const usdToCop = useExchangeRateStore((s) => s.usdToCop)
-  const sorted = [...txs].sort(
-    (a, b) => +new Date(b.occurredAt) - +new Date(a.occurredAt)
-  )
+  const sorted = [...txs].sort(byNewest)
   const groups = new Map<string, Transaction[]>()
   for (const t of sorted) {
     const k = dayKey(new Date(t.occurredAt))

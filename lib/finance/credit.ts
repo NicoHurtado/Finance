@@ -1,5 +1,6 @@
 import type { Account, CreditAccount, Currency, Transaction } from "@/lib/types"
 import { transactionChangesBalance } from "./transactions"
+import { txTime } from "./time"
 
 /** Moneda en la que quedó registrado un movimiento. */
 export function txCurrency(
@@ -49,7 +50,7 @@ export function accountBalance(
   for (const tx of txs) {
     if (tx.accountId !== account.id || tx.kind !== "adjustment") continue
     if (!inCurrency(tx)) continue
-    const time = new Date(tx.occurredAt).getTime()
+    const time = txTime(tx)
     if (!Number.isFinite(time) || time > nowTime || time < latestAdjustmentAt)
       continue
     latestAdjustmentAt = time
@@ -59,7 +60,7 @@ export function accountBalance(
   for (const tx of txs) {
     if (tx.accountId !== account.id || tx.kind === "adjustment") continue
     if (!inCurrency(tx)) continue
-    const time = new Date(tx.occurredAt).getTime()
+    const time = txTime(tx)
     if (!Number.isFinite(time) || time > nowTime || time <= latestAdjustmentAt)
       continue
     balance += transactionChangesBalance(account.type, tx)

@@ -1,12 +1,12 @@
 "use client"
-import { useEffect } from "react"
-import { useAccountsStore } from "@/lib/store/accounts"
-import { useTransactionsStore } from "@/lib/store/transactions"
-import { useSettingsStore } from "@/lib/store/settings"
-import { useCategoriesStore } from "@/lib/store/categories"
-import { useSubscriptionsStore } from "@/lib/store/subscriptions"
+import { useLayoutEffect } from "react"
 import type { Account, Subscription, Transaction } from "@/lib/types"
 import type { CategoryData, SettingsData } from "@/lib/db/queries"
+import {
+  applyServerData,
+  persistSnapshot,
+  restoreSnapshot,
+} from "@/lib/store/bootstrap"
 
 export interface InitialData {
   accounts: Account[]
@@ -17,26 +17,35 @@ export interface InitialData {
 }
 
 /**
- * Seeds the Zustand stores from data the server already fetched and embedded in
- * the initial HTML — no client fetch round-trip, no auth revalidation, no DB
- * wait. Runs once on mount, synchronously from in-memory props.
+ * Pinta al instante lo último que se vio en este dispositivo (copia local) y
+ * la mantiene al día. Va fuera de cualquier Suspense: corre en cuanto la app
+ * hidrata, sin esperar a la base de datos.
  *
- * Seeding happens in an effect (client-only) rather than during render: the
- * module-level stores are shared across requests on the server, and seeding
- * during render would also diverge from the empty-store SSR output and trip a
- * hydration mismatch. The effect runs right after the first commit and fills
- * the stores from in-memory props — no network, far ahead of any fetch.
- * Each store's seed() is a no-op once loaded, so a later optimistic client
- * write is never clobbered.
+ * useLayoutEffect (no useEffect) para que el primer cuadro que se pinta tras
+ * hidratar ya tenga los datos, sin un parpadeo de esqueletos.
  */
-export function StoreSeeder({ data }: { data: InitialData }) {
-  useEffect(() => {
-    useAccountsStore.getState().seed(data.accounts)
-    useTransactionsStore.getState().seed(data.transactions)
-    useSettingsStore.getState().seed(data.settings)
-    useCategoriesStore.getState().seed(data.categories)
-    useSubscriptionsStore.getState().seed(data.subscriptions)
-    // Seed once with the data present at mount; intentionally not reactive.
+export function LocalSnapshot({ uid }: { uid: string }) {
+  useLayoutEffect(() => {
+    restoreSnapshot(uid)
+    return persistSnapshot(uid)
+  }, [uid])
+  return null
+}
+
+/**
+ * Llena los stores con los datos que el servidor mandó en el mismo HTML (en
+ * streaming, dentro de un Suspense: llegan cuando la base responde, sin
+ * frenar el resto de la página). `data` es null si el servidor no pudo leer;
+ * entonces se piden a la API y se reintenta.
+ *
+ * Corre en el cliente (en un efecto) y no durante el render: los stores son
+ * módulos compartidos entre peticiones en el servidor, y llenarlos al
+ * renderizar no coincidiría con el HTML del servidor.
+ */
+export function StoreSeeder({ data }: { data: InitialData | null }) {
+  useLayoutEffect(() => {
+    applyServerData(data)
+    // Solo con los datos del primer montaje; no es reactivo a propósito.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return null

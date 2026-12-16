@@ -38,6 +38,7 @@ export default function MetasPage() {
             const s = colorStyle(a.color as AccountColor | undefined)
             return (
               <Link
+                prefetch
                 key={a.id}
                 href={`/cuentas/${a.id}`}
                 className="surface block space-y-3 rounded-2xl p-5 transition-colors hover:bg-accent/40"

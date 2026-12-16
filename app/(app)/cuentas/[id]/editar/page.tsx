@@ -214,6 +214,7 @@ export default function EditarCuentaPage({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Link
+            prefetch
             href={`/cuentas/${id}`}
             className="flex size-9 items-center justify-center rounded-md hover:bg-accent"
           >

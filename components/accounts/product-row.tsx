@@ -47,6 +47,7 @@ export function ProductRow({
 
   return (
     <Link
+      prefetch
       href={`/cuentas/${account.id}`}
       className={cn(
         "surface flex items-center gap-4 px-4 py-3.5 transition-transform hover:-translate-y-0.5",

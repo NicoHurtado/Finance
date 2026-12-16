@@ -7,15 +7,25 @@ function roundsToZero(amount: number, currency: Currency): boolean {
   return Math.abs(amount) < (currency === "COP" ? 0.5 : 0.005)
 }
 
+// Crear un Intl.NumberFormat es caro (mucho más que usarlo) y formatMoney se
+// llama cientos de veces por pantalla: se crea uno por cantidad de decimales.
+const NO_DECIMALS = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+})
+const TWO_DECIMALS = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
 export function formatMoney(
   amount: number,
   currency: Currency = "USD"
 ): string {
   const abs = Math.abs(amount)
-  const formatted = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: currency === "COP" ? 0 : 2,
-    maximumFractionDigits: currency === "COP" ? 0 : 2,
-  }).format(abs)
+  const formatted = (currency === "COP" ? NO_DECIMALS : TWO_DECIMALS).format(
+    abs
+  )
   return `${SYMBOL[currency]}${formatted}`
 }
 

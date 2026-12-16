@@ -182,7 +182,7 @@ export default function BankMessagesPage() {
           title="Mensajes del banco"
           subtitle="Cada SMS de Bancolombia se registra solo como movimiento, usando Atajos de iPhone."
         >
-          <Link href="/cuentas">
+          <Link prefetch href="/cuentas">
             <Button variant="outline" size="sm" className="gap-1">
               <ArrowLeft className="size-4" /> Cuentas
             </Button>

@@ -1,5 +1,6 @@
 "use client"
 import { create } from "zustand"
+import { writeFetch } from "./sync"
 import type { Currency } from "@/lib/types"
 
 interface State {
@@ -62,7 +63,7 @@ export const useSettingsStore = create<State>()((set, get) => ({
   setLastUsedAccount: async (lastUsedAccountId) => {
     const previous = get().lastUsedAccountId
     set({ lastUsedAccountId })
-    void fetch("/api/settings", {
+    void writeFetch("/api/settings", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ lastUsedAccountId }),
@@ -81,7 +82,7 @@ export const useSettingsStore = create<State>()((set, get) => ({
     const previous = get().homeWidgets
     set({ homeWidgets })
     try {
-      const res = await fetch("/api/settings", {
+      const res = await writeFetch("/api/settings", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ homeWidgets }),

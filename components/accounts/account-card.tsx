@@ -31,6 +31,7 @@ export function AccountCard({ account }: { account: Account }) {
 
   return (
     <Link
+      prefetch
       href={`/cuentas/${account.id}`}
       className="flex h-full w-full max-w-[20rem] min-w-64 shrink-0 flex-col transition-transform hover:-translate-y-0.5"
     >

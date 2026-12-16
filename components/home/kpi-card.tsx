@@ -46,6 +46,7 @@ export function KpiCard({
   return (
     <Box
       href={href as string}
+      {...(href ? { prefetch: true } : {})}
       className={cn(
         "coffee-kpi surface flex flex-col gap-3 p-4",
         href && "transition-colors hover:bg-muted/40",
