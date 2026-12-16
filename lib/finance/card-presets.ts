@@ -48,6 +48,30 @@ export const CARD_PRESETS: CardPreset[] = [
     brandColor: "#111111",
   },
   {
+    id: "bancolombia-visa-lifemiles",
+    label: "Visa Avianca LifeMiles",
+    issuer: "Bancolombia",
+    institutionHint: "Bancolombia",
+    network: "visa",
+    imageUrl: "/cards/app/bancolombia-visa-lifemiles.webp",
+    gradient: "#80807f",
+    border: "#6c6c6b",
+    textTone: "dark",
+    brandColor: "#111111",
+  },
+  {
+    id: "bancolombia-visa-infinite",
+    label: "Visa Infinite (Black)",
+    issuer: "Bancolombia",
+    institutionHint: "Bancolombia",
+    network: "visa",
+    imageUrl: "/cards/app/bancolombia-visa-infinite.webp",
+    gradient: "#2c2a29",
+    border: "#454341",
+    textTone: "light",
+    brandColor: "#ffffff",
+  },
+  {
     id: "bancolombia-mastercard-platinum",
     label: "Mastercard Platinum",
     issuer: "Bancolombia",
@@ -418,6 +442,12 @@ export const CARD_PRESETS: CardPreset[] = [
     brandColor: "#fff",
   },
 ]
+
+/**
+ * Las que se pueden elegir al crear o editar una tarjeta: solo las que tienen
+ * imagen oficial. Las demás quedan como colores de respaldo automáticos.
+ */
+export const OFFICIAL_CARD_PRESETS = CARD_PRESETS.filter((p) => p.imageUrl)
 
 export function getCardPreset(id?: string): CardPreset | undefined {
   if (!id) return undefined

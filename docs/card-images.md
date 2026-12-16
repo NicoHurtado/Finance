@@ -8,6 +8,8 @@ ilustraciones generadas.
 | Archivo | Fuente oficial |
 | --- | --- |
 | `bancolombia-visa-platinum.webp` | [Bancolombia: Visa](https://www.bancolombia.com/personas/productos/tarjetas-credito/visa) |
+| `bancolombia-visa-lifemiles.webp` | [Bancolombia: Visa](https://www.bancolombia.com/personas/productos/tarjetas-credito/visa) (Visa Avianca Lifemiles) |
+| `bancolombia-visa-infinite.webp` | [Bancolombia: Visa](https://www.bancolombia.com/personas/productos/tarjetas-credito/visa) (Visa Infinite, la «Black») |
 | `bancolombia-mastercard-platinum.webp` | [Bancolombia: Mastercard](https://www.bancolombia.com/personas/productos/tarjetas-credito/mastercard) |
 | `bancolombia-amex-gold.webp` | [Bancolombia: American Express Gold](https://www.bancolombia.com/personas/productos/tarjetas-credito/american-express/gold) |
 | `bancolombia-debito.webp` | [Bancolombia: débito](https://www.bancolombia.com/personas/tarjetas-debito) |

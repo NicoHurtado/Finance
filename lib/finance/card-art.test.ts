@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { resolveCardArtFrom } from "./card-art"
+import { OFFICIAL_CARD_PRESETS } from "./card-presets"
 
 describe("resolveCardArtFrom · Bancolombia Amex Gold", () => {
   const gold = "/cards/app/bancolombia-amex-gold.webp"
@@ -67,5 +69,47 @@ describe("resolveCardArtFrom · Bancolombia Amex Gold", () => {
       network: "amex",
     })
     expect(art?.imageUrl).toBeUndefined()
+  })
+})
+
+describe("resolveCardArtFrom · Bancolombia Visa LifeMiles e Infinite", () => {
+  const credit = (name: string, network: "visa" | "mastercard" = "visa") =>
+    resolveCardArtFrom({
+      institution: "BANCOLOMBIA",
+      name,
+      type: "credit",
+      network,
+    })?.imageUrl
+
+  it("muestra la LifeMiles", () => {
+    for (const name of ["LifeMiles 7136", "Life Miles", "Visa Avianca"])
+      expect(credit(name)).toBe("/cards/app/bancolombia-visa-lifemiles.webp")
+  })
+
+  it("muestra la Infinite para la Visa Black", () => {
+    for (const name of ["Black visa 1666", "Visa Infinite"])
+      expect(credit(name)).toBe("/cards/app/bancolombia-visa-infinite.webp")
+  })
+
+  it("no confunde una Mastercard Black con la Visa", () => {
+    expect(credit("BLACK Bancolombia", "mastercard")).toBeUndefined()
+  })
+})
+
+describe("OFFICIAL_CARD_PRESETS", () => {
+  it("solo ofrece tarjetas con imagen oficial, y el archivo existe", () => {
+    expect(OFFICIAL_CARD_PRESETS.map((p) => p.id).sort()).toEqual([
+      "arq",
+      "bancolombia-amex-gold",
+      "bancolombia-debito",
+      "bancolombia-mastercard-platinum",
+      "bancolombia-visa-infinite",
+      "bancolombia-visa-lifemiles",
+      "bancolombia-visa-platinum",
+      "nu-nubank",
+      "rappicard",
+    ])
+    for (const p of OFFICIAL_CARD_PRESETS)
+      expect(existsSync(`public${p.imageUrl}`)).toBe(true)
   })
 })

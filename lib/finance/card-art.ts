@@ -90,6 +90,13 @@ export function resolveCardArtFrom({
     network !== "amex" &&
     (network === "mastercard" || /master/.test(identity)) &&
     /platinum|platino/.test(identity)
+  const bankVisa =
+    bank &&
+    type === "credit" &&
+    (network === "visa" || (!network && /visa/.test(identity)))
+  const visaLifeMiles = bankVisa && /life\s*miles|avianca/.test(identity)
+  // La "Visa Black" de Bancolombia es la Visa Infinite.
+  const visaInfinite = bankVisa && /infinite|black|negra/.test(identity)
   const automaticId =
     bank && type === "debit"
       ? "bancolombia-debito"
@@ -97,12 +104,16 @@ export function resolveCardArtFrom({
         ? "bancolombia-amex-gold"
         : mastercardPlatinum
           ? "bancolombia-mastercard-platinum"
-          : bank &&
-              type === "credit" &&
-              (network === "visa" || /visa/.test(identity)) &&
-              !/infinite|oro|clasica|signature/.test(identity)
-            ? "bancolombia-visa-platinum"
-            : undefined
+          : visaLifeMiles
+            ? "bancolombia-visa-lifemiles"
+            : visaInfinite
+              ? "bancolombia-visa-infinite"
+              : bank &&
+                  type === "credit" &&
+                  (network === "visa" || /visa/.test(identity)) &&
+                  !/oro|clasica|signature/.test(identity)
+                ? "bancolombia-visa-platinum"
+                : undefined
   // A Bancolombia Amex Gold shows the bank's official art even if the generic
   // American Express Gold design was picked when the card was created.
   const chosenId = amexGold && presetId === "amex-gold" ? undefined : presetId
