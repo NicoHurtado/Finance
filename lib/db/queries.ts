@@ -23,8 +23,6 @@ export interface SettingsData {
   userName: string
   defaultCurrency: Currency
   lastUsedAccountId?: string
-  /** Casillas del resumen del inicio, en orden (ver lib/finance/home-widgets). */
-  homeWidgets?: string[]
 }
 
 export type CategoryData = CategoryDoc
@@ -72,7 +70,6 @@ export async function getSettingsForUser(uid: string): Promise<SettingsData> {
     userName: user?.name ?? user?.username ?? "",
     defaultCurrency: user?.preferences?.defaultCurrency ?? "COP",
     lastUsedAccountId: user?.preferences?.lastUsedAccountId,
-    homeWidgets: user?.preferences?.homeWidgets,
   }
 }
 

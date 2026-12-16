@@ -37,8 +37,6 @@ export type SubscriptionDoc = Owned<Subscription>
 export interface Preferences {
   defaultCurrency?: Currency
   lastUsedAccountId?: string
-  /** Casillas del resumen del inicio, en orden (ver lib/finance/home-widgets). */
-  homeWidgets?: string[]
 }
 
 /** An SMS the app could not turn into a movement, kept for the user to review. */

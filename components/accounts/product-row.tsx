@@ -1,4 +1,5 @@
 "use client"
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { useAccountsStore } from "@/lib/store/accounts"
 import { useTransactionsStore } from "@/lib/store/transactions"
@@ -7,8 +8,53 @@ import { computeAccountBalance } from "@/lib/finance/net-worth"
 import { daysToMaturity } from "@/lib/finance/fixed-income"
 import { formatSignedMoney } from "@/lib/finance/format"
 import { ProductMark, savingsSubtitle } from "./savings-face"
+import { homeAccounts } from "@/lib/finance/account-group"
 import { cn } from "@/lib/utils"
 import type { Account } from "@/lib/types"
+
+/** La fila del inicio: marca, nombre con su detalle y, a la derecha, el valor. */
+export function RowContent({
+  mark,
+  title,
+  subtitle,
+  value,
+  note,
+  valueClassName,
+  className,
+}: {
+  mark: ReactNode
+  title: string
+  subtitle: string
+  value: string
+  note: string
+  valueClassName?: string
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        "surface flex min-w-0 items-center gap-4 px-4 py-3.5",
+        className
+      )}
+    >
+      {mark}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold">{title}</div>
+        <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
+      </div>
+      <div className="shrink-0 text-right">
+        <div
+          className={cn("text-base font-semibold tabular-nums", valueClassName)}
+        >
+          {value}
+        </div>
+        <div className="text-[11px] text-muted-foreground tabular-nums">
+          {note}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 /**
  * Renta fija e inversiones no son plástico y forzarlas al formato de una
@@ -16,13 +62,7 @@ import type { Account } from "@/lib/types"
  * una fila de producto —ícono, nombre y saldo— que se lee de corrido junto a
  * sus hermanas y no compite con el arte de las tarjetas reales.
  */
-export function ProductRow({
-  account,
-  className,
-}: {
-  account: Account
-  className?: string
-}) {
+function ProductRow({ account }: { account: Account }) {
   const txs = useTransactionsStore((s) => s.forAccount(account.id))
   const balance = computeAccountBalance(account, txs)
   const usdToCop = useExchangeRateStore((s) => s.usdToCop)
@@ -46,53 +86,27 @@ export function ProductRow({
         : "Saldo"
 
   return (
-    <Link
-      prefetch
-      href={`/cuentas/${account.id}`}
-      className={cn(
-        "surface flex items-center gap-4 px-4 py-3.5 transition-transform hover:-translate-y-0.5",
-        className
-      )}
-    >
-      <ProductMark account={account} type={type} size={40} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{account.name}</div>
-        <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
-      </div>
-      <div className="shrink-0 text-right">
-        <div className="text-base font-semibold tabular-nums">
-          {showInCop
+    <Link prefetch href={`/cuentas/${account.id}`} className="block min-w-0">
+      <RowContent
+        className="transition-colors hover:bg-muted/40"
+        mark={<ProductMark account={account} type={type} size={40} />}
+        title={account.name}
+        subtitle={subtitle}
+        value={
+          showInCop
             ? formatSignedMoney(balance * usdToCop, "COP")
-            : formatSignedMoney(balance, account.currency)}
-        </div>
-        <div className="text-[11px] text-muted-foreground tabular-nums">
-          {showInCop ? `${formatSignedMoney(balance, "USD")} USD` : footnote}
-        </div>
-      </div>
+            : formatSignedMoney(balance, account.currency)
+        }
+        note={showInCop ? `${formatSignedMoney(balance, "USD")} USD` : footnote}
+      />
     </Link>
   )
 }
 
-/** Las filas de todos los productos que no son tarjeta, agrupadas. */
-export function ProductList({
-  className,
-  homeOnly = false,
-}: {
-  className?: string
-  homeOnly?: boolean
-}) {
+/** Las filas de los productos sin tarjeta visibles en el inicio, en su orden. */
+export function ProductList() {
   const accounts = useAccountsStore((s) => s.activeAccounts)
-  const products = accounts.filter(
-    (a) =>
-      (!homeOnly || a.showOnHome !== false) &&
-      (a.type === "fixed_income" || a.type === "investment")
-  )
-  if (products.length === 0) return null
-  return (
-    <div className={cn("grid gap-3 sm:grid-cols-2", className)}>
-      {products.map((a) => (
-        <ProductRow key={a.id} account={a} />
-      ))}
-    </div>
-  )
+  return homeAccounts(accounts, "products").map((a) => (
+    <ProductRow key={a.id} account={a} />
+  ))
 }

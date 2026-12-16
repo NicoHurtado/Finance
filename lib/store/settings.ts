@@ -7,20 +7,15 @@ interface State {
   userName: string
   defaultCurrency: Currency
   lastUsedAccountId?: string
-  /** Casillas del resumen del inicio (undefined = las de por defecto). */
-  homeWidgets?: string[]
   loaded: boolean
   isHydrating: boolean
   seed: (data: {
     userName: string
     defaultCurrency: Currency
     lastUsedAccountId?: string
-    homeWidgets?: string[]
   }) => void
   hydrate: () => Promise<void>
   setLastUsedAccount: (id: string) => Promise<void>
-  /** Guarda las casillas del inicio; devuelve false si no se pudo guardar. */
-  setHomeWidgets: (ids: string[]) => Promise<boolean>
 }
 
 export const useSettingsStore = create<State>()((set, get) => ({
@@ -36,7 +31,6 @@ export const useSettingsStore = create<State>()((set, get) => ({
       userName: data.userName || get().userName,
       defaultCurrency: data.defaultCurrency ?? get().defaultCurrency,
       lastUsedAccountId: data.lastUsedAccountId,
-      homeWidgets: data.homeWidgets,
       loaded: true,
     })
   },
@@ -52,7 +46,6 @@ export const useSettingsStore = create<State>()((set, get) => ({
         userName: data.userName || get().userName,
         defaultCurrency: data.defaultCurrency ?? get().defaultCurrency,
         lastUsedAccountId: data.lastUsedAccountId,
-        homeWidgets: data.homeWidgets,
         loaded: true,
         isHydrating: false,
       })
@@ -77,22 +70,5 @@ export const useSettingsStore = create<State>()((set, get) => ({
           set({ lastUsedAccountId: previous })
         }
       })
-  },
-  setHomeWidgets: async (homeWidgets) => {
-    const previous = get().homeWidgets
-    set({ homeWidgets })
-    try {
-      const res = await writeFetch("/api/settings", {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ homeWidgets }),
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      return true
-    } catch {
-      // Solo se revierte si no hubo otro cambio mientras se guardaba.
-      if (get().homeWidgets === homeWidgets) set({ homeWidgets: previous })
-      return false
-    }
   },
 }))

@@ -90,7 +90,7 @@ export default function CuentasPage() {
             <div className="mb-1 text-[12px] font-medium tracking-[-0.005em] text-muted-foreground">
               Patrimonio neto
             </div>
-            <NetWorth size="lg" bare />
+            <NetWorth />
           </div>
           <div className="flex flex-col gap-3">
             {[

@@ -26,7 +26,6 @@ export interface SnapshotData {
     userName: string
     defaultCurrency: Currency
     lastUsedAccountId?: string
-    homeWidgets?: string[]
   }
   categories: CategoryDoc[]
   subscriptions: Subscription[]

@@ -107,7 +107,6 @@ function currentData(): SnapshotData {
       userName: settings.userName,
       defaultCurrency: settings.defaultCurrency,
       lastUsedAccountId: settings.lastUsedAccountId,
-      homeWidgets: settings.homeWidgets,
     },
     categories: useCategoriesStore.getState().categories,
     subscriptions: useSubscriptionsStore.getState().subscriptions,

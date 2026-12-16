@@ -3,7 +3,6 @@ import { ZodError } from "zod"
 import { getDb } from "@/lib/db/mongodb"
 import { ACCOUNT_PROJECTION } from "@/lib/db/queries"
 import { parseAccountPatch } from "@/lib/finance/account-validation"
-import { accountWidget } from "@/lib/finance/home-widgets"
 import type { AccountDoc, UserDoc } from "@/lib/db/models"
 import { requireUid } from "@/lib/api-auth"
 
@@ -103,10 +102,6 @@ export async function DELETE(
   await users.updateOne(
     { id: uid, "preferences.lastUsedAccountId": id },
     { $unset: { "preferences.lastUsedAccountId": "" } }
-  )
-  await users.updateOne(
-    { id: uid },
-    { $pull: { "preferences.homeWidgets": accountWidget(id) } }
   )
 
   await db.collection("accounts").deleteOne({ id, userId: uid })

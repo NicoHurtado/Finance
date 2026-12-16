@@ -203,8 +203,8 @@ export interface InvestmentProduct {
 }
 
 /**
- * Las inversiones del usuario, una por cuenta: primero las de bolsa, luego las
- * de renta fija (fiducuentas, CDT), cada grupo en el orden que eligió.
+ * Las inversiones del usuario, una por cuenta: bolsa y renta fija
+ * (fiducuentas, cajitas, CDT), en el orden que eligió.
  */
 export function investmentProducts(
   accounts: Account[],
@@ -213,15 +213,11 @@ export function investmentProducts(
   usdToCop?: number | null
 ): InvestmentProduct[] {
   const grouped = groupTransactionsByAccount(txs)
-  const rank = (a: Account) => (a.type === "investment" ? 0 : 1)
   return accounts
     .filter(
       (a): a is InvestmentProduct["account"] =>
         a.active !== false &&
         (a.type === "investment" || a.type === "fixed_income")
-    )
-    .sort(
-      (a, b) => rank(a) - rank(b) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
     )
     .map((account) => {
       const balance = computeAccountBalance(
@@ -235,4 +231,75 @@ export function investmentProducts(
         valueCop: toBaseCurrency(balance, account.currency, usdToCop),
       }
     })
+}
+
+export type AssetKind = "investment" | "fixed_income" | "cash"
+
+export interface BreakdownItem {
+  id: string
+  name: string
+  /** En pesos, siempre positivo. */
+  value: number
+}
+
+export interface NetWorthBreakdown {
+  /** assets - debt */
+  total: number
+  assets: number
+  debt: number
+  /** Los activos por tipo (solo los que tienen saldo), de mayor a menor cuenta. */
+  groups: { kind: AssetKind; total: number; items: BreakdownItem[] }[]
+  debts: BreakdownItem[]
+}
+
+const ASSET_KINDS: AssetKind[] = ["investment", "fixed_income", "cash"]
+
+/**
+ * De qué está hecho el patrimonio. Una tarjeta de crédito con saldo a favor
+ * cuenta como plata disponible, y una cuenta en rojo, como deuda.
+ */
+export function netWorthBreakdown(
+  accounts: Account[],
+  txs: Transaction[],
+  now: Date = new Date(),
+  usdToCop?: number | null
+): NetWorthBreakdown {
+  const grouped = groupTransactionsByAccount(txs)
+  const assetsByKind: Record<AssetKind, BreakdownItem[]> = {
+    investment: [],
+    fixed_income: [],
+    cash: [],
+  }
+  const debts: BreakdownItem[] = []
+  for (const a of accounts) {
+    const balance = accountBalanceInBase(
+      a,
+      grouped.get(a.id) ?? [],
+      usdToCop,
+      now
+    )
+    const value = a.type === "credit" ? -balance : balance
+    if (Math.abs(value) < 0.5) continue
+    const item = { id: a.id, name: a.name, value: Math.abs(value) }
+    if (value < 0) debts.push(item)
+    else if (a.type === "investment" || a.type === "fixed_income")
+      assetsByKind[a.type].push(item)
+    else assetsByKind.cash.push(item)
+  }
+  const sum = (items: BreakdownItem[]) => items.reduce((s, i) => s + i.value, 0)
+  const byValue = (a: BreakdownItem, b: BreakdownItem) => b.value - a.value
+  const groups = ASSET_KINDS.map((kind) => ({
+    kind,
+    total: sum(assetsByKind[kind]),
+    items: assetsByKind[kind].sort(byValue),
+  })).filter((g) => g.items.length > 0)
+  const assets = groups.reduce((s, g) => s + g.total, 0)
+  const debt = sum(debts)
+  return {
+    total: assets - debt,
+    assets,
+    debt,
+    groups,
+    debts: debts.sort(byValue),
+  }
 }

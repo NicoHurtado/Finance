@@ -1,23 +1,17 @@
 "use client"
 import { useAccountsStore } from "@/lib/store/accounts"
+import { homeAccounts } from "@/lib/finance/account-group"
 import { AccountCard } from "./account-card"
 
 /**
- * Carrusel de cuentas en celular. El anclaje es obligatorio y por tarjeta:
+ * Carrusel de tarjetas (débito y crédito) en celular. El anclaje es obligatorio y por tarjeta:
  * el dedo puede ir rápido y saltar varias, pero el scroll siempre termina
  * cuadrado en una — nunca a mitad de camino entre dos. Un empujón corto
  * avanza de a una, y si se suelta a medias vuelve a la más cercana.
  */
 export function AccountsSlider() {
   const all = useAccountsStore((s) => s.activeAccounts)
-  const visible = all.filter((a) => a.showOnHome !== false)
-  const accounts = visible.filter(
-    (a) => a.type === "debit" || a.type === "credit"
-  )
-
-  // Sin tarjetas pero con productos, el carrusel simplemente no aparece: la
-  // lista de productos que va debajo ya muestra lo que hay.
-  if (accounts.length === 0 && visible.length > 0) return null
+  const accounts = homeAccounts(all, "cards")
 
   if (accounts.length === 0) {
     return (

@@ -4,18 +4,12 @@ import { getDb } from "@/lib/db/mongodb"
 import type { UserDoc } from "@/lib/db/models"
 import { getSettingsForUser } from "@/lib/db/queries"
 import { requireUid } from "@/lib/api-auth"
-import { isWidgetId } from "@/lib/finance/home-widgets"
 
 export const dynamic = "force-dynamic"
 
 const patchSchema = z.object({
   defaultCurrency: z.enum(["COP", "USD"]).optional(),
   lastUsedAccountId: z.string().min(1).max(100).optional(),
-  homeWidgets: z
-    .array(z.string().refine(isWidgetId, "Casilla inválida"))
-    .max(100)
-    .transform((list) => [...new Set(list)])
-    .optional(),
 })
 
 export async function GET() {

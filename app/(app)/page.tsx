@@ -1,13 +1,12 @@
 import { Greeting } from "@/components/home/greeting"
-import { NetWorth } from "@/components/home/net-worth"
+import { NetWorthPanel } from "@/components/home/net-worth-panel"
+import { HomeRows } from "@/components/home/home-rows"
 import { NetWorthChartLazy } from "@/components/home/net-worth-chart-lazy"
 import { ExpensesBreakdown } from "@/components/home/expenses-breakdown"
 import { AccountsSlider } from "@/components/accounts/accounts-slider"
-import { ProductList } from "@/components/accounts/product-row"
 import { AccountsStrip } from "@/components/accounts/accounts-strip"
 import { RecentActivity } from "@/components/home/recent-activity"
 import { AddTransactionButton } from "@/components/nav/add-transaction-button"
-import { HomeKpis, HomeWidgetsGrid } from "@/components/home/home-kpis"
 import { ThemeToggle } from "@/components/nav/theme-toggle"
 import { LogoutButton } from "@/components/nav/logout-button"
 import { HomeAccountsPicker } from "@/components/accounts/home-accounts-picker"
@@ -27,17 +26,16 @@ function MobileHome() {
           <LogoutButton />
         </div>
       </div>
-      <NetWorth details={false} />
-      <HomeWidgetsGrid />
+      <NetWorthPanel />
+      <HomeRows />
       <div className="flex items-center justify-between gap-2">
-        <h2 className="coffee-label">Mis cuentas</h2>
-        <HomeAccountsPicker />
+        <h2 className="coffee-label">Mis tarjetas</h2>
+        <HomeAccountsPicker group="cards" />
       </div>
       <AccountsSlider />
-      <ProductList homeOnly />
       <NetWorthChartLazy />
-      <ExpensesBreakdown />
       <RecentActivity card />
+      <ExpensesBreakdown />
     </div>
   )
 }
@@ -50,9 +48,11 @@ function DesktopHome() {
         <AddTransactionButton />
       </div>
 
-      <HomeKpis />
+      <NetWorthPanel />
 
-      <AccountsStrip actions={<HomeAccountsPicker />} />
+      <HomeRows />
+
+      <AccountsStrip actions={<HomeAccountsPicker group="cards" />} />
 
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 flex flex-col gap-6 xl:col-span-8">

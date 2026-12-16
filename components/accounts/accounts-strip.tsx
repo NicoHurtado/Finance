@@ -2,23 +2,18 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useAccountsStore } from "@/lib/store/accounts"
-import type { AccountType } from "@/lib/types"
+import { homeAccounts } from "@/lib/finance/account-group"
 import { cn } from "@/lib/utils"
 import { AccountCard } from "./account-card"
 
-const ORDER: AccountType[] = ["debit", "credit", "fixed_income", "investment"]
-
 /**
- * Franja de cuentas del inicio en computador: todas las tarjetas visibles en
- * una sola fila, una al lado de la otra (débito, crédito, renta fija e
- * inversiones). Si no caben, la fila se desliza con las flechas de la
+ * Franja de tarjetas del inicio en computador: débito y crédito en una sola
+ * fila, en el orden que eligió el usuario. Si no caben, la fila se desliza con las flechas de la
  * cabecera o con el trackpad, y siempre se detiene cuadrada en una tarjeta.
  */
 export function AccountsStrip({ actions }: { actions?: React.ReactNode }) {
   const all = useAccountsStore((s) => s.activeAccounts)
-  const accounts = all
-    .filter((a) => a.showOnHome !== false)
-    .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type))
+  const accounts = homeAccounts(all, "cards")
 
   const rail = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ start: true, end: true })
@@ -58,7 +53,7 @@ export function AccountsStrip({ actions }: { actions?: React.ReactNode }) {
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="coffee-label">
-          Mis cuentas
+          Mis tarjetas
           <span className="ml-2 font-mono font-normal tracking-normal normal-case">
             {accounts.length}
           </span>
@@ -68,7 +63,7 @@ export function AccountsStrip({ actions }: { actions?: React.ReactNode }) {
             <>
               <button
                 type="button"
-                aria-label="Ver cuentas anteriores"
+                aria-label="Ver tarjetas anteriores"
                 className={arrow}
                 disabled={edges.start}
                 onClick={() => page(-1)}
@@ -77,7 +72,7 @@ export function AccountsStrip({ actions }: { actions?: React.ReactNode }) {
               </button>
               <button
                 type="button"
-                aria-label="Ver más cuentas"
+                aria-label="Ver más tarjetas"
                 className={arrow}
                 disabled={edges.end}
                 onClick={() => page(1)}

@@ -4,6 +4,7 @@ import { writeFetch } from "./sync"
 import { v4 as uuid } from "uuid"
 import { toast } from "sonner"
 import type { Account } from "@/lib/types"
+import { accountGroup } from "@/lib/finance/account-group"
 
 const TYPE_ORDER: Record<string, number> = {
   credit: 0,
@@ -12,13 +13,17 @@ const TYPE_ORDER: Record<string, number> = {
   investment: 3,
 }
 
-/** Type group first, then the order the user chose, then creation date. */
+/**
+ * Cards (debit and credit, mixed freely) first and then the rest; inside each
+ * group, the order the user chose, then type, then creation date.
+ */
 export function sortAccounts(accounts: Account[]): Account[] {
   return [...accounts].sort(
     (a, b) =>
-      (TYPE_ORDER[a.type] ?? 99) - (TYPE_ORDER[b.type] ?? 99) ||
+      accountGroup(a).localeCompare(accountGroup(b)) ||
       (a.sortOrder ?? Number.MAX_SAFE_INTEGER) -
         (b.sortOrder ?? Number.MAX_SAFE_INTEGER) ||
+      (TYPE_ORDER[a.type] ?? 99) - (TYPE_ORDER[b.type] ?? 99) ||
       (a.createdAt ?? "").localeCompare(b.createdAt ?? "")
   )
 }

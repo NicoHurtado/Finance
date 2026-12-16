@@ -91,7 +91,7 @@ describe("Account order", () => {
       ...extra,
     }) as Account
 
-  it("sorts by type, then the chosen order, then creation date", () => {
+  it("without a chosen order, sorts by type, then the chosen order, then creation date", () => {
     useAccountsStore.setState({ loaded: false })
     useAccountsStore
       .getState()
@@ -101,6 +101,26 @@ describe("Account order", () => {
       "c1",
       "c333",
       "debit-1",
+    ])
+  })
+
+  it("lets credit and debit cards mix, and keeps products after them", () => {
+    useAccountsStore.setState({ loaded: false })
+    useAccountsStore
+      .getState()
+      .seed([
+        card("fondo", { type: "fixed_income", sortOrder: 1 }),
+        card("trii", { type: "investment", sortOrder: 0 }),
+        card("cred2", { sortOrder: 2 }),
+        { ...account, sortOrder: 1 },
+        card("cred1", { sortOrder: 0 }),
+      ])
+    expect(useAccountsStore.getState().accounts.map((a) => a.id)).toEqual([
+      "cred1",
+      "debit-1",
+      "cred2",
+      "trii",
+      "fondo",
     ])
   })
 

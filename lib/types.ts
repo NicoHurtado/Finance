@@ -24,7 +24,7 @@ export interface BaseAccount {
   active?: boolean
   /** Defaults to visible. Only affects the account's presentation on Home. */
   showOnHome?: boolean
-  /** Position chosen by the user within its type group (0 = first). */
+  /** Position chosen by the user within its group (cards or the rest) (0 = first). */
   sortOrder?: number
 }
 
