@@ -135,6 +135,103 @@ describe("account balances", () => {
   })
 })
 
+describe("every income and expense reaches the balances", () => {
+  const now = new Date("2026-12-18T16:07:00.000Z")
+  const debit = account({ id: "debit", initialBalance: 1_000_000 })
+  const credit = account({
+    id: "credit",
+    type: "credit",
+    initialBalance: 0,
+    creditLimit: 10_000_000,
+    last4: "5364",
+    expDate: "01/30",
+    network: "mastercard",
+  }) as CreditAccount
+  const investment = account({
+    id: "trii",
+    type: "investment",
+    initialBalance: 0,
+  })
+  const accounts = [debit, credit, investment]
+
+  it.each([
+    [
+      "income on a debit account",
+      tx({ accountId: "debit", kind: "income", amount: 2_421_580 }),
+      "debit",
+      3_421_580,
+      2_421_580,
+    ],
+    [
+      "expense on a debit account",
+      tx({ accountId: "debit", kind: "expense", amount: 50_000 }),
+      "debit",
+      950_000,
+      -50_000,
+    ],
+    [
+      "expense on a credit card",
+      tx({ accountId: "credit", kind: "expense", amount: 80_000 }),
+      "credit",
+      80_000,
+      -80_000,
+    ],
+    [
+      "income (refund) on a credit card",
+      tx({ accountId: "credit", kind: "income", amount: 30_000 }),
+      "credit",
+      -30_000,
+      30_000,
+    ],
+    [
+      "income on an investment",
+      tx({ accountId: "trii", kind: "income", amount: 200_000 }),
+      "trii",
+      200_000,
+      200_000,
+    ],
+  ] as const)("%s", (_, movement, accountId, balance, netChange) => {
+    const target = accounts.find((a) => a.id === accountId)!
+    const movementNow = { ...movement, occurredAt: now.toISOString() }
+    const before = portfolioTotals(accounts, [], now, 4_000).netWorth
+    expect(accountBalance(target, [movementNow], now)).toBe(balance)
+    expect(
+      portfolioTotals(accounts, [movementNow], now, 4_000).netWorth - before
+    ).toBe(netChange)
+  })
+
+  it("counts a movement made after the latest balance adjustment", () => {
+    const txs = [
+      tx({
+        accountId: "debit",
+        kind: "adjustment",
+        amount: 500_000,
+        occurredAt: "2026-12-18T14:00:00.000Z",
+      }),
+      tx({
+        accountId: "debit",
+        kind: "income",
+        amount: 2_421_580,
+        occurredAt: now.toISOString(),
+      }),
+    ]
+    expect(accountBalance(debit, txs, now)).toBe(2_921_580)
+  })
+
+  it("leaves a movement dated in the future out until its time comes", () => {
+    const noon = tx({
+      accountId: "debit",
+      kind: "income",
+      amount: 2_421_580,
+      occurredAt: "2026-12-18T17:00:00.000Z",
+    })
+    expect(accountBalance(debit, [noon], now)).toBe(1_000_000)
+    expect(
+      accountBalance(debit, [noon], new Date("2026-12-18T17:00:01.000Z"))
+    ).toBe(3_421_580)
+  })
+})
+
 describe("money presentation", () => {
   it("preserves negative signs for asset accounts and presents credit debt as negative", () => {
     expect(formatSignedMoney(-480_000, "COP")).toBe("-$480,000")

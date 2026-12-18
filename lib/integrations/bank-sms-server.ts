@@ -209,7 +209,11 @@ export async function ingestSms(
   }
 
   const categories = (await getCategories()).map((c) => c.name)
-  const occurredAt = sms.occurredAt
+  // Balances only count movements up to "now": never date one in the future.
+  const occurredAt =
+    new Date(sms.occurredAt).getTime() > now.getTime()
+      ? now.toISOString()
+      : sms.occurredAt
   let transactions: Transaction[]
 
   // The destination is either a "*1234" in the SMS or a payee that stands for

@@ -10,7 +10,7 @@ import {
   smsFingerprint,
 } from "./bank-sms"
 
-const NOW = new Date("2026-11-05T15:00:00Z")
+const NOW = new Date("2027-01-05T15:00:00Z")
 
 describe("parseAmount", () => {
   it.each([
@@ -395,5 +395,36 @@ describe("PSE payments and USD card purchases", () => {
   it("ignores other payees or a missing Trii account", () => {
     expect(resolveAccountByPayee("EPM", [trii])).toBeNull()
     expect(resolveAccountByPayee("Acciones y Valores S A", [])).toBeNull()
+  })
+})
+
+describe("SMS dates never land in the future", () => {
+  // 18/12/2026 11:07 in Colombia (UTC−5).
+  const MORNING = new Date("2026-12-18T16:07:00Z")
+  const income =
+    "Bancolombia: Recibiste una transferencia por $2,421,580 de PAGE INTERIM CO en tu cuenta *0560, el 18/12/2026. Dudas al 018000912345"
+
+  it("dates a same-day SMS without time at the moment it arrived, not at noon", () => {
+    const sms = parseBankSms(income, MORNING)
+    expect(sms).toMatchObject({
+      kind: "income",
+      amount: 2421580,
+      accountLast4: "0560",
+      description: "Recibido de Page Interim Co",
+    })
+    expect(sms?.occurredAt).toBe(MORNING.toISOString())
+  })
+
+  it("keeps noon for an older SMS without time", () => {
+    const sms = parseBankSms(income, new Date("2026-12-20T16:00:00Z"))
+    expect(sms?.occurredAt).toBe("2026-12-18T17:00:00.000Z")
+  })
+
+  it("clamps an SMS dated after now (phone clock ahead) to now", () => {
+    const sms = parseBankSms(
+      "Bancolombia: Compraste $9.900,00 en PLURAL EXPRESS con tu T.Deb *3287, el 18/12/2026 a las 18:58.",
+      MORNING
+    )
+    expect(sms?.occurredAt).toBe(MORNING.toISOString())
   })
 })

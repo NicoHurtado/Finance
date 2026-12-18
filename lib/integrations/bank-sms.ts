@@ -90,7 +90,14 @@ export function smsFingerprint(text: string): string {
 /** Colombia has no DST: local time is always UTC−5. */
 const COLOMBIA_OFFSET_HOURS = 5
 
-function parseDate(text: string): string | null {
+/**
+ * Date of the movement as written in the SMS. When the SMS gives no time:
+ * today's date means "just now" (the SMS arrives right after the movement),
+ * an earlier date gets noon. Never later than `now`: balances skip movements
+ * dated in the future, so a date-only SMS that arrived in the morning used to
+ * be stamped 12:00 and stayed out of the balance until noon.
+ */
+function parseDate(text: string, now: Date): string | null {
   // "2026/11/06 07:31:05" (year first), "30/10/2026 a las 18:58", "02/11/26 a las 07:51" or "15/12/2026 08:20:39".
   const iso = text.match(
     /\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/
@@ -105,8 +112,9 @@ function parseDate(text: string): string | null {
   const month = Number(m[2])
   let year = Number(m[3])
   if (year < 100) year += 2000
-  const hour = m[4] ? Number(m[4]) : 12
-  const minute = m[5] ? Number(m[5]) : 0
+  const hasTime = Boolean(m[4])
+  const hour = hasTime ? Number(m[4]) : 12
+  const minute = hasTime ? Number(m[5]) : 0
   if (
     month < 1 ||
     month > 12 ||
@@ -119,7 +127,17 @@ function parseDate(text: string): string | null {
   const date = new Date(
     Date.UTC(year, month - 1, day, hour + COLOMBIA_OFFSET_HOURS, minute)
   )
-  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+  if (Number.isNaN(date.getTime())) return null
+  if (!hasTime && colombiaDay(date) === colombiaDay(now))
+    return now.toISOString()
+  return date.getTime() > now.getTime() ? now.toISOString() : date.toISOString()
+}
+
+/** YYYY-MM-DD of a moment in Colombia (UTC−5). */
+function colombiaDay(date: Date): string {
+  return new Date(date.getTime() - COLOMBIA_OFFSET_HOURS * 3_600_000)
+    .toISOString()
+    .slice(0, 10)
 }
 
 const MONEY = String.raw`(?:COP|USD|US\$|\$)\s?[\d][\d.,]*`
@@ -167,7 +185,7 @@ export function parseBankSms(
   if (amount === null) return null
   const currency = /^(USD|US\$)/i.test(moneyMatch[0]) ? "USD" : "COP"
 
-  const parsedDate = parseDate(text)
+  const parsedDate = parseDate(text, now)
   const occurredAt = parsedDate ?? now.toISOString()
 
   // Every "*1234" (or longer account number) mentioned in the SMS.
