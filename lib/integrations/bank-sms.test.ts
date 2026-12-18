@@ -415,9 +415,9 @@ describe("SMS dates never land in the future", () => {
     expect(sms?.occurredAt).toBe(MORNING.toISOString())
   })
 
-  it("keeps noon for an older SMS without time", () => {
-    const sms = parseBankSms(income, new Date("2026-12-20T16:00:00Z"))
-    expect(sms?.occurredAt).toBe("2026-12-18T17:00:00.000Z")
+  it("uses the current time on the SMS date for an older SMS without time", () => {
+    const sms = parseBankSms(income, new Date("2026-12-20T16:07:00Z"))
+    expect(sms?.occurredAt).toBe("2026-12-18T16:07:00.000Z")
   })
 
   it("clamps an SMS dated after now (phone clock ahead) to now", () => {

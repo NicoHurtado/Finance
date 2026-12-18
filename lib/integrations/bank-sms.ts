@@ -91,11 +91,10 @@ export function smsFingerprint(text: string): string {
 const COLOMBIA_OFFSET_HOURS = 5
 
 /**
- * Date of the movement as written in the SMS. When the SMS gives no time:
- * today's date means "just now" (the SMS arrives right after the movement),
- * an earlier date gets noon. Never later than `now`: balances skip movements
- * dated in the future, so a date-only SMS that arrived in the morning used to
- * be stamped 12:00 and stayed out of the balance until noon.
+ * Date of the movement as written in the SMS. When the SMS gives no time it
+ * takes the time it arrived (Colombia), on the date the SMS gives. Never
+ * later than `now`: balances skip movements dated in the future, so a
+ * date-only SMS stamped 12:00 stayed out of the balance until noon.
  */
 function parseDate(text: string, now: Date): string | null {
   // "2026/11/06 07:31:05" (year first), "30/10/2026 a las 18:58", "02/11/26 a las 07:51" or "15/12/2026 08:20:39".
@@ -113,8 +112,11 @@ function parseDate(text: string, now: Date): string | null {
   let year = Number(m[3])
   if (year < 100) year += 2000
   const hasTime = Boolean(m[4])
-  const hour = hasTime ? Number(m[4]) : 12
-  const minute = hasTime ? Number(m[5]) : 0
+  // Sin hora en el SMS: la hora actual (de Colombia), en la fecha del SMS.
+  const nowLocal = new Date(now.getTime() - COLOMBIA_OFFSET_HOURS * 3_600_000)
+  const hour = hasTime ? Number(m[4]) : nowLocal.getUTCHours()
+  const minute = hasTime ? Number(m[5]) : nowLocal.getUTCMinutes()
+  const second = hasTime ? 0 : nowLocal.getUTCSeconds()
   if (
     month < 1 ||
     month > 12 ||
@@ -125,19 +127,10 @@ function parseDate(text: string, now: Date): string | null {
   )
     return null
   const date = new Date(
-    Date.UTC(year, month - 1, day, hour + COLOMBIA_OFFSET_HOURS, minute)
+    Date.UTC(year, month - 1, day, hour + COLOMBIA_OFFSET_HOURS, minute, second)
   )
   if (Number.isNaN(date.getTime())) return null
-  if (!hasTime && colombiaDay(date) === colombiaDay(now))
-    return now.toISOString()
   return date.getTime() > now.getTime() ? now.toISOString() : date.toISOString()
-}
-
-/** YYYY-MM-DD of a moment in Colombia (UTC−5). */
-function colombiaDay(date: Date): string {
-  return new Date(date.getTime() - COLOMBIA_OFFSET_HOURS * 3_600_000)
-    .toISOString()
-    .slice(0, 10)
 }
 
 const MONEY = String.raw`(?:COP|USD|US\$|\$)\s?[\d][\d.,]*`
