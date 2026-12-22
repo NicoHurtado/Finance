@@ -1,8 +1,8 @@
 "use client"
 
 import { Suspense, useState } from "react"
-import Image from "next/image"
 import { useSearchParams } from "next/navigation"
+import { BrandMark } from "@/components/brand-mark"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -61,20 +61,13 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="glass w-full max-w-sm rounded-3xl border p-7">
+    // Siempre en oscuro, aunque el dispositivo tenga guardado el modo claro.
+    <div className="dark flex min-h-dvh items-center justify-center bg-background p-4 text-foreground [color-scheme:dark]">
+      <div className="surface-lifted w-full max-w-sm p-7">
         <div className="mb-8 text-center">
-          <div className="mb-4 inline-flex overflow-hidden rounded-2xl shadow-sm">
-            <Image
-              src="/stat_icon.svg"
-              alt="Coffee"
-              width={80}
-              height={80}
-              priority
-            />
-          </div>
+          <BrandMark className="mx-auto mb-5 h-12 w-auto" />
           <h1 className="text-[28px] font-semibold tracking-[-0.03em]">
-            Coffee
+            Finance
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {isRegister ? "Crea tu cuenta" : "Ingresa a tu cuenta"}
